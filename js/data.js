@@ -7,7 +7,7 @@ export const LY_KM = 9.4607e12;
 export const MOON_KM = 384400;
 export const VOYAGER_KMS = 17.0; // ~38,000 mph
 
-export const TELESCOPE_LIVE_URL = 'https://telescope-live-logan-d475.vercel.app/';
+export const TELESCOPE_LIVE_URL = 'https://telescope-live.vercel.app/telescope/index.html';
 
 // J2000 Keplerian Solar System Bodies
 export const SOLAR_BODIES = [
