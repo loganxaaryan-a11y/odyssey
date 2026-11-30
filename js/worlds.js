@@ -192,14 +192,44 @@ export class FlightWorldController {
     this.trajGroup.add(new THREE.Line(geo, mat));
   }
 
-  _buildFlyby(flybyId) {
+  _buildFlyby(flybyId, destId) {
     this._clearGroup(this.flybyStage);
+    // Scenic Moon slingshot along outbound planetary journeys!
+    if (destId && destId !== 'moon' && destId !== 'earth') {
+      const mMat = createPlanetMaterial(this.textures.get('moon', true), this.sunDir, { roughnessBoost: 0.85, atmoAmt: 0.0 });
+      this.planetMats.push(mMat);
+      const mMesh = new THREE.Mesh(new THREE.SphereGeometry(7.2, 42, 32), mMat);
+      mMesh.position.set(36, 16, -240);
+      this.flybyStage.add(mMesh);
+    }
+
+    // 3D Sunlit Asteroid Belt cluster when cruising past Mars to outer worlds
+    if (['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'].includes(destId)) {
+      const astCount = 160;
+      const astGeo = new THREE.DodecahedronGeometry(1.0, 0);
+      const astMat = new THREE.MeshStandardMaterial({ color: 0x9b9288, roughness: 0.92, metalness: 0.08 });
+      const astInst = new THREE.InstancedMesh(astGeo, astMat, astCount);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < astCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 18 + Math.random() * 68;
+        dummy.position.set(Math.cos(ang) * rad, (Math.random() - 0.5) * 44, -460 - Math.random() * 190);
+        dummy.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        const s = 0.5 + Math.random() * 2.1;
+        dummy.scale.set(s, s * 0.72, s * 0.85);
+        dummy.updateMatrix();
+        astInst.setMatrixAt(i, dummy.matrix);
+      }
+      astInst.instanceMatrix.needsUpdate = true;
+      this.flybyStage.add(astInst);
+    }
+
     if (!flybyId) return;
-    const rad = flybyId === 'jupiter' ? 28 : (flybyId === 'saturn' ? 24 : 14);
-    const mat = createPlanetMaterial(this.textures.get(flybyId, true), this.sunDir, { atmoAmt: 0.22 });
+    const rad = flybyId === 'jupiter' ? 32 : (flybyId === 'saturn' ? 26 : 16);
+    const mat = createPlanetMaterial(this.textures.get(flybyId, true), this.sunDir, { atmoAmt: 0.26 });
     this.planetMats.push(mat);
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(rad, 56, 42), mat);
-    mesh.position.set(-48, 4, -760);
+    mesh.position.set(-46, 5, -760);
     this.flybyStage.add(mesh);
     if (flybyId === 'saturn') {
       const rMat = createSaturnRingMaterial(this.textures.get('saturn_ring', true), this.sunDir, mesh.position, rad);
@@ -235,7 +265,7 @@ export class FlightWorldController {
       this.destStage.add(moonMesh);
       this.refs.spinMesh = moonMesh;
 
-      this._buildFlyby(null);
+      this._buildFlyby(null, d.id);
       this.flightCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3( d0 * 0.56,  d0 * 0.24,  d0 * 0.79),
         new THREE.Vector3( d0 * 0.68,  d0 * 0.30,  d0 * 0.20),
@@ -264,7 +294,7 @@ export class FlightWorldController {
     const standDist = baseStand * portraitPad;
     const midX = d.flyby ? -14.0 : 12.0;
 
-    this._buildFlyby(d.flyby || null);
+    this._buildFlyby(d.flyby || null, d.id);
     this.flightCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3( d0 * 0.56,  d0 * 0.24,  d0 * 0.79),
       new THREE.Vector3( d0 * 0.68,  d0 * 0.30,  d0 * 0.20),

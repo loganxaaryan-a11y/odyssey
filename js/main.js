@@ -1,5 +1,7 @@
 // ============================================================================
-// ODYSSEY v2 — MASTER OBSERVATORY ORCHESTRATOR
+// ODYSSEY v3 — MASTER OBSERVATORY ORCHESTRATOR
+//              Zero-blink logarithmic depth buffer, damped IMAX camera,
+//              20-tier Micro-to-Macro Cosmic Zoom & 3D Surface Landings!
 // ============================================================================
 import * as THREE from 'three';
 import {
@@ -19,6 +21,7 @@ import { createPostPipeline, createSoftGlowTexture } from './shaders.js';
 import { TextureBank, FlightWorldController, EARTH_POS, DEST_POS } from './worlds.js';
 import { SolarOrreryController } from './orrery.js';
 import { CosmicScaleController } from './cosmic.js';
+import { SurfaceLandingController, LANDING_SITES } from './landing.js';
 import { SpaceAudioEngine } from './audio.js';
 
 function smoothStep(a, b, x) {
@@ -27,10 +30,15 @@ function smoothStep(a, b, x) {
 }
 
 // ============================================================================
-// 1. RENDERER, SCENE, CAMERA & SPECTRAL MILKY WAY BACKDROP
+// 1. RENDERER (Logarithmic Depth Buffer = ZERO Saturn/Ring/Halo Blinking!),
+//    SCENE, CAMERA & SPECTRAL MILKY WAY BACKDROP
 // ============================================================================
 const viewport = document.getElementById('gl-viewport');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance',
+  logarithmicDepthBuffer: true
+});
 const activeDpr = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(activeDpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -38,12 +46,12 @@ renderer.setClearColor(0x02040a, 1);
 viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 45000);
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 48000);
 const post = createPostPipeline(window.innerWidth, window.innerHeight, activeDpr);
 const textures = new TextureBank(renderer);
 const audio = new SpaceAudioEngine();
 
-// Deep-Space Backdrop: 2K Real Milky Way Dome + 9,000 B-V Spectral Stars
+// Deep-Space Backdrop: 2K Real Milky Way Dome + 9,000 Soft Circular B-V Spectral Stars
 const skyBackdrop = new THREE.Group();
 scene.add(skyBackdrop);
 
@@ -63,11 +71,11 @@ skyBackdrop.add(mwDome);
   const pos = new Float32Array(N * 3);
   const col = new Float32Array(N * 3);
   const SPECTRAL = [
-    [0.72, 0.85, 1.00], // O/B blue-white
-    [0.93, 0.96, 1.00], // A white
-    [1.00, 0.96, 0.88], // F/G warm white
-    [1.00, 0.84, 0.62], // K amber
-    [1.00, 0.68, 0.50]  // M coral
+    [0.72, 0.85, 1.00],
+    [0.93, 0.96, 1.00],
+    [1.00, 0.96, 0.88],
+    [1.00, 0.84, 0.62],
+    [1.00, 0.68, 0.50]
   ];
   for (let i = 0; i < N; i++) {
     const r = 11500 + Math.random() * 3200;
@@ -107,7 +115,7 @@ const sunDir = new THREE.Vector3(1, 0.22, 0).normalize();
 const state = {
   appMode: 'flight', // 'flight' | 'solar' | 'scale'
   destId: 'moon',
-  camMode: 'director', // 'director' | 'forward' | 'rear'
+  camMode: 'director',
   shuttersOpened: false,
   progress: 0.0,
   playing: false,
@@ -118,7 +126,7 @@ const state = {
   pitchOff: 0,
   targetYawOff: 0,
   targetPitchOff: 0,
-  sunAngleDeg: 142, // Crescent Earth with sapphire limb + glowing Asian night cities!
+  sunAngleDeg: 142,
   bloomOn: true,
   cupolaOn: false,
   redLightOn: false,
@@ -126,6 +134,9 @@ const state = {
   uiHidden: false,
   destFilter: 'all',
   orbitTourAngle: 0,
+  // Surface Landing Mode
+  landed: false,
+  landAlt: 45,
   // Solar Observatory
   orreryRate: 'realtime',
   orreryTrueAU: true,
@@ -136,11 +147,11 @@ const state = {
   orreryDist: 440,
   orreryTargetDist: 440,
   orreryLook: new THREE.Vector3(0, 0, 0),
-  // Cosmic Scale (16-tier continuous)
-  cosmicExp: 5.886,
-  targetCosmicExp: 5.886,
+  // 20-Tier Micro-to-Macro Cosmic Scale (starts at Living Ground: Ants & Grass!)
+  cosmicExp: -3.50,
+  targetCosmicExp: -3.50,
   cosmicYaw: 0.42,
-  cosmicPitch: 0.46,
+  cosmicPitch: 0.92,
   cosmicAuto: false
 };
 
@@ -161,10 +172,12 @@ const orreryCtrl = new SolarOrreryController(
 );
 const cosmicCtrl = new CosmicScaleController(
   scene,
+  textures,
   flightCtrl.earthMat,
   flightCtrl.sunMat,
   document.getElementById('cosmic-labels')
 );
+const landingCtrl = new SurfaceLandingController(scene, textures, sunDir);
 
 // ============================================================================
 // 3. DOM REFERENCES & HELPERS
@@ -183,6 +196,7 @@ const elTelRead      = document.getElementById('telescope-readout');
 const elClock        = document.getElementById('mission-clock');
 const elSpeedBadge   = document.getElementById('speed-badge');
 const elBtnSpecial   = document.getElementById('btn-special');
+const elBtnLand      = document.getElementById('btn-land-surface');
 const elCanopyTint   = document.getElementById('canopy-tint');
 const elControlsBtn  = document.getElementById('btn-controls-menu');
 const elControlsPop  = document.getElementById('controls-popover');
@@ -235,7 +249,78 @@ function setZoom(z) {
 }
 
 // ============================================================================
-// 4. QUICK JOURNEY RAIL, DESTINATIONS MANIFEST, COSMIC RAIL & TONIGHT'S SKY
+// 4. SURFACE LANDING MODE (Moon, Mars, Europa, Titan)
+// ============================================================================
+function updateLandButton() {
+  const canLand = state.appMode === 'flight' && Boolean(LANDING_SITES[state.destId]);
+  elBtnLand.classList.toggle('hidden', !canLand);
+  if (!canLand) return;
+  if (state.landed) {
+    elBtnLand.textContent = 'Liftoff to Orbit ↑';
+    elBtnLand.classList.add('is-active');
+  } else {
+    const label = state.destId === 'jupiter' ? 'Land on Europa ↓'
+      : state.destId === 'saturn' ? 'Land on Titan ↓'
+      : state.destId === 'mars' ? 'Land on Mars ↓'
+      : 'Land on Moon ↓';
+    elBtnLand.textContent = label;
+    elBtnLand.classList.remove('is-active');
+  }
+}
+
+function enterSurfaceLanding() {
+  const site = landingCtrl.buildSite(state.destId);
+  if (!site) return;
+  audio.playShutterWhoosh();
+  state.landed = true;
+  state.playing = false;
+  state.landAlt = 48.0; // smooth atmospheric descent right to eye level!
+  state.yawOff = 0; state.targetYawOff = 0;
+  state.pitchOff = 0.08; state.targetPitchOff = 0.08;
+  setZoom(1.0);
+
+  flightCtrl.group.visible = false;
+  skyBackdrop.visible = false;
+  landingCtrl.group.visible = true;
+  scene.fog = new THREE.FogExp2(site.fogColor, site.fogDensity);
+
+  // Brief golden atmospheric reentry glow on worlds with atmosphere!
+  if (site.hasAtmosphere) {
+    elCanopyTint.style.opacity = '0.72';
+    setTimeout(() => { if (state.landed) elCanopyTint.style.opacity = '0'; }, 950);
+  } else {
+    elCanopyTint.style.opacity = '0';
+  }
+
+  elPhase.textContent = site.title;
+  elScalePill.textContent = 'SURFACE VIEW';
+  elTele.textContent = 'Drag 360° across the horizon · Scroll or pinch to use optical telescope';
+  elStoryKicker.textContent = site.kicker;
+  elStoryText.textContent = site.caption;
+  elStoryCard.classList.add('is-visible');
+  elPlay.textContent = 'Liftoff';
+  updateLandButton();
+  showCallout(`TOUCHDOWN CONFIRMED · ${site.title.toUpperCase()}`);
+}
+
+function exitSurfaceLanding() {
+  if (!state.landed) return;
+  audio.playUiClick(580);
+  state.landed = false;
+  landingCtrl.group.visible = false;
+  scene.fog = null;
+  skyBackdrop.visible = true;
+  flightCtrl.group.visible = state.appMode === 'flight';
+  state.yawOff = 0; state.targetYawOff = 0;
+  state.pitchOff = 0; state.targetPitchOff = 0;
+  elCanopyTint.style.opacity = '0';
+  elPlay.textContent = state.progress >= 0.99 ? 'Replay' : 'Resume';
+  updateLandButton();
+  showCallout('ORBITAL LIFTOFF · BACK IN HIGH ORBIT');
+}
+
+// ============================================================================
+// 5. QUICK JOURNEY RAIL, DESTINATIONS MANIFEST, COSMIC RAIL & TONIGHT'S SKY
 // ============================================================================
 function renderQuickWorlds() {
   const quickList = DESTINATIONS.filter((d) => d.quick);
@@ -252,7 +337,6 @@ function renderQuickWorlds() {
   elQuickScroll.querySelectorAll('[data-qpick]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-qpick');
-      // Moon starts in LEO crescent; all other quick jumps cruise smoothly straight into the dramatic arrival vista!
       selectDestination(id, true, id !== 'moon');
     });
   });
@@ -305,6 +389,7 @@ function renderDestGrid() {
   const list = DESTINATIONS.filter((d) => state.destFilter === 'all' || d.tier === state.destFilter);
   elDestGrid.innerHTML = list.map((d) => {
     const active = d.id === state.destId;
+    const landTag = LANDING_SITES[d.id] ? ' · Landable' : '';
     const cls = `dest-card ${d.tier === 'universe' ? 'is-universe' : ''} ${active ? 'is-active' : ''}`;
     return `
       <button type="button" class="${cls}" data-pick="${d.id}">
@@ -316,7 +401,7 @@ function renderDestGrid() {
             </span>
             <span class="dest-badge tab-nums">${d.badge}</span>
           </div>
-          <div class="dest-sub">${d.sub}</div>
+          <div class="dest-sub">${d.sub}${landTag}</div>
           <p class="dest-desc">${d.desc}</p>
         </div>
         <div class="dest-foot tab-nums">
@@ -374,15 +459,17 @@ function openTonightsSkyModal() {
 }
 
 // ============================================================================
-// 5. MODE SWITCHING, DESTINATION SELECTION & SOLAR FOCUS
+// 6. MODE SWITCHING, DESTINATION SELECTION & SOLAR FOCUS
 // ============================================================================
 function setAppMode(mode) {
+  if (state.landed) exitSurfaceLanding();
   state.appMode = mode;
   const isF = mode === 'flight', isS = mode === 'solar', isC = mode === 'scale';
 
   flightCtrl.group.visible = isF;
   orreryCtrl.group.visible = isS;
   cosmicCtrl.group.visible = isC;
+  skyBackdrop.visible = true;
 
   document.getElementById('orrery-labels').classList.toggle('hidden', !isS);
   document.getElementById('cosmic-labels').classList.toggle('hidden', !isC);
@@ -395,6 +482,8 @@ function setAppMode(mode) {
   [['mode-flight', isF], ['mode-solar', isS], ['mode-scale', isC]].forEach(([id, on]) => {
     document.getElementById(id).classList.toggle('is-active', on);
   });
+
+  updateLandButton();
 
   if (isS) {
     setZoom(1.0);
@@ -418,10 +507,12 @@ function setAppMode(mode) {
 function selectDestination(id, autoStart = false, fastArrival = false) {
   const d = DEST_MAP[id];
   if (!d) return;
+  if (state.landed) exitSurfaceLanding();
   audio.playUiClick(620);
   state.destId = id;
   visitedWorlds.add(id);
   state.specialActive = false;
+  state.orbitTourAngle = 0; // Prevents ANY camera snap/blink on arrival!
   elBtnSpecial.classList.remove('is-active');
   state.targetYawOff = 0;
   state.targetPitchOff = 0;
@@ -430,8 +521,8 @@ function selectDestination(id, autoStart = false, fastArrival = false) {
   flightCtrl.buildDestination(id, getPortraitPad());
   updateBoardingPass(d);
 
-  // Instant arrival preview (p = 0.87 cruising smoothly to 1.0) so hopping planets feels immediate & awe-inspiring!
   state.progress = fastArrival ? 0.87 : 0.0;
+  smoothLook.copy(fastArrival ? DEST_POS : EARTH_POS);
   elSlider.value = String(Math.round(state.progress * 1000));
   setAppMode('flight');
 
@@ -449,6 +540,7 @@ function selectDestination(id, autoStart = false, fastArrival = false) {
   elPlay.textContent = state.playing ? 'Pause' : (d.tier === 'universe' ? 'Engage Warp' : 'Begin Transit');
   renderQuickWorlds();
   renderDestGrid();
+  updateLandButton();
   showCallout(fastArrival ? `APPROACHING ${d.name.toUpperCase()}` : `COURSE LOCKED → ${d.name.toUpperCase()}`);
 }
 
@@ -471,7 +563,6 @@ function focusSolarBody(id) {
   if (!info) return;
   const { body, dest, earthStr } = info;
   audio.playUiClick(520);
-  // Zoom close enough to appreciate Earth's Moon, Jupiter's 4 Galilean Moons, or Saturn's rings!
   const zoomMult = body.id === 'jupiter' ? 4.4 : (body.id === 'saturn' ? 4.8 : (body.id === 'earth' ? 4.5 : 3.6));
   state.orreryTargetDist = Math.max(12, body.r * zoomMult * Math.min(1.45, pad));
   elPhase.textContent = `Observatory · ${body.name}`;
@@ -522,7 +613,7 @@ function setClean(hide) {
 }
 
 // ============================================================================
-// 6. WIRE ALL INTERACTIONS, SIGNATURE VOYAGES & INPUT GESTURES
+// 7. WIRE ALL INTERACTIONS, SIGNATURE VOYAGES & GESTURES
 // ============================================================================
 document.getElementById('btn-open-shutters').addEventListener('click', () => openCanopyShutters(false));
 
@@ -533,10 +624,11 @@ document.querySelectorAll('.voyage-chip').forEach((chip) => {
     openCanopyShutters(true);
     if (mode === 'scale') {
       setAppMode('scale');
-      state.cosmicExp = 4.12;
-      state.targetCosmicExp = 4.12;
+      state.cosmicExp = -3.50;
+      state.targetCosmicExp = -3.50;
+      state.cosmicPitch = 0.92;
       setCosmicAuto(true);
-      showCallout('POWERS OF 10 VOYAGE · EARTH TO THE OBSERVABLE UNIVERSE');
+      showCallout('POWERS OF 10 · STARTING AT 30 CM (ANTS & GRASS) → OBSERVABLE UNIVERSE');
     } else if (dest) {
       selectDestination(dest, true, dest !== 'moon');
     }
@@ -553,6 +645,11 @@ document.getElementById('btn-enter-tonight').addEventListener('click', () => {
   openTonightsSkyModal();
 });
 
+elBtnLand.addEventListener('click', () => {
+  if (state.landed) exitSurfaceLanding();
+  else enterSurfaceLanding();
+});
+
 document.getElementById('mode-flight').addEventListener('click', () => { setControlsMenu(false); audio.playUiClick(); setAppMode('flight'); });
 document.getElementById('mode-solar').addEventListener('click', () => { setControlsMenu(false); audio.playUiClick(); setAppMode('solar'); });
 document.getElementById('mode-scale').addEventListener('click', () => { setControlsMenu(false); audio.playUiClick(); setAppMode('scale'); });
@@ -567,7 +664,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Quick Prev / Next World Hoppers
 function hopWorld(delta) {
   const idx = DESTINATIONS.findIndex((d) => d.id === state.destId);
   const next = DESTINATIONS[(idx + delta + DESTINATIONS.length) % DESTINATIONS.length];
@@ -576,7 +672,6 @@ function hopWorld(delta) {
 document.getElementById('btn-prev-world').addEventListener('click', () => hopWorld(-1));
 document.getElementById('btn-next-world').addEventListener('click', () => hopWorld(1));
 
-// Destinations & Tonight's Sky Modals
 document.getElementById('btn-destinations').addEventListener('click', openDestinationsModal);
 document.getElementById('btn-close-destinations').addEventListener('click', () => elDestModal.classList.add('hidden'));
 elDestModal.addEventListener('click', (e) => { if (e.target === elDestModal) elDestModal.classList.add('hidden'); });
@@ -598,7 +693,6 @@ document.getElementById('btn-orrery-tonight').addEventListener('click', openToni
 document.getElementById('btn-close-tonight').addEventListener('click', () => elTonightModal.classList.add('hidden'));
 elTonightModal.addEventListener('click', (e) => { if (e.target === elTonightModal) elTonightModal.classList.add('hidden'); });
 
-// Camera & Optics Controls
 document.querySelectorAll('.cam-dir-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.camMode = btn.getAttribute('data-cam');
@@ -640,18 +734,20 @@ document.getElementById('btn-fly-focused').addEventListener('click', () => {
 document.getElementById('btn-clean').addEventListener('click', () => setClean(true));
 document.getElementById('btn-restore-ui').addEventListener('click', () => setClean(false));
 
-// Flight Playback, Timeline, Pace, Sun, Zoom, Special View
 elPlay.addEventListener('click', () => {
-  if (state.progress >= 0.999) state.progress = 0.0;
+  if (state.landed) { exitSurfaceLanding(); return; }
+  if (state.progress >= 0.999) { state.progress = 0.0; state.orbitTourAngle = 0; }
   state.playing = !state.playing;
   elPlay.textContent = state.playing ? 'Pause' : (state.progress === 0 ? 'Begin Transit' : 'Resume');
 });
 elSlider.addEventListener('input', () => {
+  if (state.landed) exitSurfaceLanding();
   state.progress = parseFloat(elSlider.value) / 1000;
   elPlay.textContent = state.playing ? 'Pause' : (state.progress >= 0.999 ? 'Replay' : 'Resume');
 });
 document.querySelectorAll('.stage-jump').forEach((btn) => {
   btn.addEventListener('click', () => {
+    if (state.landed) exitSurfaceLanding();
     state.progress = parseFloat(btn.getAttribute('data-jump')) / 1000;
     elSlider.value = String(Math.round(state.progress * 1000));
     state.targetYawOff = 0; state.targetPitchOff = 0;
@@ -675,7 +771,6 @@ elBtnSpecial.addEventListener('click', () => {
   if (state.destId === 'sgra') setZoom(state.specialActive ? 1.8 : 1.0);
 });
 
-// Solar System Time & Scale
 document.querySelectorAll('.orrery-rate-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.orreryRate = btn.getAttribute('data-rate');
@@ -697,10 +792,9 @@ document.getElementById('btn-orrery-today').addEventListener('click', () => {
 });
 document.getElementById('btn-orrery-overview').addEventListener('click', () => focusSolarBody(null));
 
-// Cosmic Scale Controls
 elCosmicAuto.addEventListener('click', () => {
   if (!state.cosmicAuto && state.targetCosmicExp >= 23.85) {
-    state.targetCosmicExp = 4.12; state.cosmicExp = 4.12;
+    state.targetCosmicExp = -3.50; state.cosmicExp = -3.50; state.cosmicPitch = 0.92;
   }
   setCosmicAuto(!state.cosmicAuto);
 });
@@ -709,7 +803,6 @@ elCosmicSlider.addEventListener('input', () => {
   state.targetCosmicExp = parseFloat(elCosmicSlider.value);
 });
 
-// Pointer Drag, 2-Finger Pinch & Wheel Zoom across all 3 modes
 const activePtrs = new Map();
 let lastPinchDist = 0, lx = 0, ly = 0;
 
@@ -735,7 +828,7 @@ viewport.addEventListener('pointermove', (e) => {
       else if (state.appMode === 'solar') state.orreryTargetDist = Math.max(8, Math.min(2800, state.orreryTargetDist / ratio));
       else {
         if (state.cosmicAuto) setCosmicAuto(false);
-        state.targetCosmicExp = Math.max(4.10, Math.min(23.96, state.targetCosmicExp - (ratio - 1) * 3.5));
+        state.targetCosmicExp = Math.max(-3.50, Math.min(23.96, state.targetCosmicExp - (ratio - 1) * 3.5));
       }
     }
     lastPinchDist = dist;
@@ -771,7 +864,7 @@ viewport.addEventListener('wheel', (e) => {
     state.orreryTargetDist = Math.max(8, Math.min(2800, state.orreryTargetDist * (e.deltaY > 0 ? 1.12 : 0.89)));
   } else {
     if (state.cosmicAuto) setCosmicAuto(false);
-    state.targetCosmicExp = Math.max(4.10, Math.min(23.96, state.targetCosmicExp + (e.deltaY > 0 ? 0.28 : -0.28)));
+    state.targetCosmicExp = Math.max(-3.50, Math.min(23.96, state.targetCosmicExp + (e.deltaY > 0 ? 0.30 : -0.30)));
   }
 }, { passive: false });
 
@@ -810,13 +903,14 @@ window.addEventListener('resize', () => {
 });
 
 // ============================================================================
-// 7. INITIALIZE & MASTER RENDER LOOP
+// 8. INITIALIZE & MASTER RENDER LOOP
 // ============================================================================
 flightCtrl.buildDestination('moon', getPortraitPad());
 updateBoardingPass(DEST_MAP.moon);
 renderQuickWorlds();
 renderSolarPills();
 renderCosmicRail();
+updateLandButton();
 
 let prevNow = performance.now();
 const baseLookMat = new THREE.Matrix4();
@@ -824,6 +918,7 @@ const baseQuat = new THREE.Quaternion();
 const offEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const offQuat = new THREE.Quaternion();
 const lookPoint = new THREE.Vector3();
+const smoothLook = new THREE.Vector3(0, 0, 0);
 let activeCosmicLmId = '';
 let lastStoryKey = '';
 
@@ -842,7 +937,15 @@ function animate(now) {
 
   let warpAmt = 0;
 
-  if (state.appMode === 'flight') {
+  if (state.appMode === 'flight' && state.landed) {
+    // PLAYABLE 3D SURFACE LANDING VIEW!
+    state.yawOff += (state.targetYawOff - state.yawOff) * Math.min(1, dt * 8);
+    state.pitchOff += (state.targetPitchOff - state.pitchOff) * Math.min(1, dt * 8);
+    state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
+    landingCtrl.update(camera, state, dt, now);
+    camera.fov = (56 + portraitBoost) / state.zoom;
+    camera.updateProjectionMatrix();
+  } else if (state.appMode === 'flight') {
     const d = DEST_MAP[state.destId];
     if (state.playing && state.progress < 1.0) {
       state.progress = Math.min(1.0, state.progress + dt / getPaceDuration(d));
@@ -850,7 +953,8 @@ function animate(now) {
       if (state.progress >= 1.0) {
         state.playing = false;
         elPlay.textContent = 'Replay';
-        showCallout(`ARRIVED AT ${d.name.toUpperCase()} · DRAG TO LOOK AROUND OR SCROLL TO ZOOM`);
+        const hint = LANDING_SITES[d.id] ? ' · CLICK LAND ON SURFACE TO TOUCH DOWN' : ' · DRAG TO LOOK AROUND OR SCROLL TO ZOOM';
+        showCallout(`ARRIVED AT ${d.name.toUpperCase()}${hint}`);
       }
     }
 
@@ -861,24 +965,24 @@ function animate(now) {
       camPos.x += Math.sin(now * 0.00022) * 3.8 * f;
       camPos.y += Math.cos(now * 0.00017) * 1.8 * f;
     }
-    if (d.id !== 'moon' && p >= 0.996) {
-      state.orbitTourAngle += dt * 0.14;
-      const r = d.id === 'sun' ? 28 : (d.id === 'sgra' ? 24 : 18);
+    // Smoothly ramped arrival orbit (ZERO snap/blink on Saturn or any planet!)
+    if (d.id !== 'moon' && p > 0.94) {
+      const orbitFade = smoothStep(0.94, 1.0, p);
+      state.orbitTourAngle += dt * 0.12 * orbitFade;
+      const r = (d.id === 'sun' ? 24 : (d.id === 'sgra' ? 20 : 15)) * orbitFade;
       camPos.x += Math.sin(state.orbitTourAngle) * r;
-      camPos.y += Math.sin(state.orbitTourAngle * 0.7) * 4.2;
+      camPos.y += Math.sin(state.orbitTourAngle * 0.7) * 3.5 * orbitFade;
     }
     flightCtrl.trajGroup.visible = !state.uiHidden && state.zoom < 3.0 && p < 0.94;
     camera.position.copy(camPos);
 
     warpAmt = flightCtrl.update(dt, now, p, state.playing, camPos, d.tier === 'universe');
 
-    // Camera Look Direction (Director / Forward / Look Back)
     if (state.camMode === 'rear') {
       lookPoint.copy(EARTH_POS);
     } else if (state.camMode === 'forward') {
       lookPoint.copy(DEST_POS);
     } else {
-      // Smart Director cuts: admire Earth crescent at launch -> swing toward destination -> Apollo 8 Earthrise on Moon arrival!
       if (p < 0.24) {
         lookPoint.copy(EARTH_POS);
       } else if (d.id === 'moon' && p > 0.91) {
@@ -890,11 +994,12 @@ function animate(now) {
       }
     }
 
+    smoothLook.lerp(lookPoint, Math.min(1, dt * 6.5));
     state.yawOff += (state.targetYawOff - state.yawOff) * Math.min(1, dt * 8);
     state.pitchOff += (state.targetPitchOff - state.pitchOff) * Math.min(1, dt * 8);
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
 
-    baseLookMat.lookAt(camera.position, lookPoint, camera.up);
+    baseLookMat.lookAt(camera.position, smoothLook, camera.up);
     baseQuat.setFromRotationMatrix(baseLookMat);
     offEuler.set(state.pitchOff, state.yawOff, 0, 'YXZ');
     offQuat.setFromEuler(offEuler);
@@ -904,10 +1009,8 @@ function animate(now) {
     camera.updateProjectionMatrix();
     skyBackdrop.position.copy(camera.position);
 
-    // Polarized solar shield when approaching the Sun
     elCanopyTint.style.opacity = d.id === 'sun' ? String((smoothStep(0.75, 0.98, p) * 0.55).toFixed(2)) : '0';
 
-    // Update Telemetry & Story Chapters
     const remKm = Math.max(0, getDynamicRouteKm('earth', d.id) * (1.0 - p));
     elPhase.textContent = p < 0.08
       ? `Earth High Orbit · Next: ${d.short}`
@@ -923,7 +1026,6 @@ function animate(now) {
     const ss = String(secElapsed % 60).padStart(2, '0');
     elClock.textContent = p < 0.02 ? 'LEO · T+00:00' : `MET · T+${mm}:${ss}`;
 
-    // Synchronized Story Caption Beat
     if (d.chapters && d.chapters.length && state.shuttersOpened && !state.uiHidden && state.zoom < 3.0) {
       let ch = d.chapters[0];
       for (const c of d.chapters) { if (p >= c.p) ch = c; }
@@ -950,7 +1052,7 @@ function animate(now) {
     skyBackdrop.position.copy(camera.position);
 
     elCosmicSlider.value = state.cosmicExp.toFixed(2);
-    elCosmicLabel.textContent = `10^${state.cosmicExp.toFixed(1)} km`;
+    elCosmicLabel.textContent = state.cosmicExp < 0 ? scaleInfo.spanText : `10^${state.cosmicExp.toFixed(1)} km`;
     elCosmicName.textContent = nearest.name;
     elCosmicMeta.textContent = `${scaleInfo.analogy} · Light crosses in ${scaleInfo.lightText}`;
     elCosmicNote.textContent = nearest.note;

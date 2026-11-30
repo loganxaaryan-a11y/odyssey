@@ -59,7 +59,7 @@
         <div class="shutter-kicker">Odyssey Observatory · True 1:1 Scale</div>
         <h1 class="shutter-title">Odyssey<span>.</span></h1>
         <p class="shutter-desc">
-          True 1:1 Earth–Moon transit, live J2000 Solar System orbits, a raymarched Sagittarius A* black hole, and a continuous 16-tier voyage to the edge of the Observable Universe.
+          True 1:1 Earth–Moon transit, playable 3D surface landings on Moon, Mars, Europa &amp; Titan, a raymarched Sagittarius A* black hole, and a 20-tier Powers-of-10 voyage from ants in the grass to the edge of the Observable Universe.
         </p>
 
         <button type="button" id="btn-open-shutters" class="btn-primary-ivory">
@@ -70,19 +70,19 @@
         <div class="shutter-voyages">
           <button type="button" class="voyage-chip" data-launch="moon">
             <span class="orb" style="color:#d9d8d2;background:#d9d8d2;"></span>
-            <span><strong>Apollo 8 · Moon 1:1</strong><small>384,400 km Earthrise</small></span>
+            <span><strong>Apollo 8 · Moon 1:1</strong><small>Earthrise &amp; Lunar Landing</small></span>
           </button>
           <button type="button" class="voyage-chip" data-launch="saturn">
             <span class="orb" style="color:#e9d8a6;background:#e9d8a6;"></span>
-            <span><strong>Skim Saturn’s Rings</strong><small>3D ice boulders &amp; shadows</small></span>
+            <span><strong>Saturn &amp; Titan</strong><small>Ring skim &amp; methane shore</small></span>
           </button>
           <button type="button" class="voyage-chip" data-launch="sgra">
             <span class="orb" style="color:#ff9f1c;background:#ff9f1c;"></span>
             <span><strong>Sagittarius A*</strong><small>Raymarched black hole</small></span>
           </button>
           <button type="button" class="voyage-chip" data-launch-mode="scale">
-            <span class="orb" style="color:#64dfdf;background:#64dfdf;"></span>
-            <span><strong>Powers of 10</strong><small>16-tier Cosmic Zoom</small></span>
+            <span class="orb" style="color:#84cc16;background:#84cc16;"></span>
+            <span><strong>Powers of 10</strong><small>Ants (30 cm) → Universe</small></span>
           </button>
         </div>
 
@@ -134,6 +134,10 @@
 
       <button type="button" id="btn-destinations" class="glass ctrl-pill ctrl-pill-brass">
         17 Worlds
+      </button>
+
+      <button type="button" id="btn-land-surface" class="hidden glass ctrl-pill ctrl-pill-special">
+        Land on Surface ↓
       </button>
 
       <button type="button" id="btn-special" class="hidden glass ctrl-pill ctrl-pill-special">
@@ -270,17 +274,17 @@
         </div>
       </div>
 
-      <!-- MODE 3: 16-Tier Powers-of-10 Cosmic Scale Controls -->
+      <!-- MODE 3: 20-Tier Micro-to-Macro Powers-of-10 Cosmic Scale Controls -->
       <div id="scale-controls" class="hidden">
         <div class="cosmic-telemetry-row">
-          <div id="cosmic-landmark-name">Earth–Moon System</div>
-          <div id="cosmic-landmark-meta" class="tab-nums">768,800 km · 2.56 light-sec</div>
+          <div id="cosmic-landmark-name">Living Ground (30 cm)</div>
+          <div id="cosmic-landmark-meta" class="tab-nums">30 cm · Standing right on Earth’s surface</div>
         </div>
-        <p id="cosmic-landmark-note">You could line up every single planet in the Solar System side-by-side inside this gap.</p>
+        <p id="cosmic-landmark-note">A single quiet patch of Earth — ants tracing sunlit moss and grass blades. Every human story begins on a surface like this.</p>
         <div class="dock-row">
           <button type="button" id="btn-cosmic-auto" class="btn-play-pill">Play Voyage</button>
-          <input id="slider-cosmic" type="range" min="4.10" max="23.95" step="0.02" value="5.88" class="sleek-slider" aria-label="Powers of 10 cosmic scale" />
-          <span id="cosmic-exp-label" class="tab-nums">10^5.9 km</span>
+          <input id="slider-cosmic" type="range" min="-3.50" max="23.95" step="0.02" value="-3.50" class="sleek-slider" aria-label="Powers of 10 cosmic scale" />
+          <span id="cosmic-exp-label" class="tab-nums">30 cm</span>
         </div>
         <div id="cosmic-rail" class="no-scrollbar"></div>
       </div>

@@ -403,20 +403,44 @@ export const DESTINATIONS = [
 export const DEST_MAP = Object.fromEntries(DESTINATIONS.map((d) => [d.id, d]));
 
 // ============================================================================
-// 16 DENSE POWERS-OF-10 COSMIC LANDMARKS (ZERO DEAD ZONES: 10^4.1 -> 10^23.9 km)
+// 20 MICRO-TO-MACRO POWERS-OF-10 COSMIC LANDMARKS (30 cm -> 93B Light-Years!)
 // ============================================================================
 export const COSMIC_LANDMARKS = [
+  {
+    id: 'ground', short: 'Ants & Grass', name: 'Living Ground (30 cm)',
+    exp: -3.50, pitch: 0.92, col: '#84cc16',
+    spanLabel: '30 centimeters',
+    note: 'A single quiet patch of Earth — ants tracing sunlit moss and grass blades. Every human story begins on a surface like this.'
+  },
+  {
+    id: 'stargazer', short: 'Stargazer', name: 'Backyard Observatory (15 m)',
+    exp: -1.82, pitch: 0.62, col: '#e3b567',
+    spanLabel: '15 meters',
+    note: 'One person beside a brass tripod telescope on a hilltop, looking up into the night sky.'
+  },
+  {
+    id: 'city', short: 'City Lights', name: 'City & Coastline (15 km)',
+    exp: 1.18, pitch: 0.56, col: '#f6bd60',
+    spanLabel: '15 kilometers',
+    note: 'Neighborhoods dissolve into golden constellations of streetlamps, bridges, and coastal roads.'
+  },
+  {
+    id: 'clouds', short: 'Stratosphere', name: 'Clouds & Ozone Edge (400 km)',
+    exp: 2.60, pitch: 0.44, col: '#7ec4ff',
+    spanLabel: '400 kilometers · ISS Altitude',
+    note: 'Rising through cyclone cloud decks into Low Earth Orbit — the entire blue sky thins to a paper-thin sapphire ribbon.'
+  },
   {
     id: 'earth', short: 'Earth', name: 'Planet Earth',
     exp: 4.106, pitch: 0.34, col: '#60b6ff',
     spanLabel: '12,756 km',
-    note: 'Baseline home world — thin blue atmosphere cradling all known life.'
+    note: 'Our entire world spinning quietly in velvet dark — every ocean, mountain, and eight billion lives suspended on one fragile sphere.'
   },
   {
-    id: 'moon-orbit', short: 'Moon Orbit', name: 'Earth–Moon System',
+    id: 'moon-orbit', short: 'Moon Orbit', name: 'Earth & Moon Orbit',
     exp: 5.886, pitch: 0.44, col: '#9fd6ff',
     spanLabel: '768,800 km across',
-    note: 'You could line up every single planet in the Solar System side-by-side inside this gap.'
+    note: 'You could line up every single planet in the Solar System side-by-side inside the gap between Earth and the Moon.'
   },
   {
     id: 'sun-scale', short: 'The Sun', name: 'The Sun (Swallowing Moon Orbit)',
@@ -425,70 +449,70 @@ export const COSMIC_LANDMARKS = [
     note: 'Our star is nearly twice as wide as the entire Earth–Moon orbit — fitting 1.3 million Earths inside.'
   },
   {
-    id: 'inner-solar', short: 'Inner Planets', name: 'Inner Rocky Solar System',
-    exp: 8.48, pitch: 0.54, col: '#e3b567',
+    id: 'inner-solar', short: 'Inner Planets', name: 'Sun, Mercury, Venus, Earth & Mars',
+    exp: 8.48, pitch: 0.52, col: '#e3b567',
     spanLabel: '300M km · 2 AU',
-    note: 'Mercury, Venus, Earth, and Mars — sunlight takes 8.3 minutes to cross from the Sun to Earth.'
+    note: 'Mercury, Venus, Earth, and Mars sweep around the Sun — sunlight takes 8.3 minutes to cross to Earth.'
   },
   {
-    id: 'outer-solar', short: 'Outer Giants', name: 'Outer Giant Planets',
+    id: 'outer-solar', short: 'Outer Giants', name: 'Jupiter, Saturn, Uranus & Neptune',
     exp: 9.954, pitch: 0.56, col: '#f4a261',
     spanLabel: '9.0 Billion km · 60 AU',
-    note: 'Jupiter, Saturn, Uranus, and Neptune span 11,700× the width of Earth’s lunar orbit.'
+    note: 'The giant worlds span 11,700× the Moon’s orbit. Earth is now smaller than a single pixel at the center.'
   },
   {
-    id: 'voyager', short: 'Voyager 1', name: 'Kuiper Belt & Voyager 1',
+    id: 'voyager', short: 'Voyager 1', name: 'Kuiper Belt & Pale Blue Dot',
     exp: 10.69, pitch: 0.50, col: '#8ecae6',
     spanLabel: '49 Billion km · 330 AU',
-    note: 'At 165 AU, Voyager 1 is humanity’s farthest emissary — radio commands take 22.8 hours one-way.'
+    note: 'At 165 AU, Voyager 1 looks back at Earth as a single mote of dust suspended in a sunbeam.'
   },
   {
     id: 'heliosphere', short: 'Heliosphere', name: 'Solar Heliosphere Bubble',
     exp: 11.60, pitch: 0.42, col: '#64dfdf',
     spanLabel: '400 Billion km',
-    note: 'The protective magnetic teardrop inflated by the solar wind pushing back against interstellar plasma.'
+    note: 'The protective magnetic teardrop inflated by the solar wind pushing back against interstellar space.'
   },
   {
     id: 'oort', short: 'Oort Cloud', name: 'The Oort Cloud',
     exp: 13.05, pitch: 0.46, col: '#a8dadc',
     spanLabel: '1.2 Light-Years',
-    note: 'A vast spherical shell of a trillion primordial icy comets marking the true gravitational edge of our Sun.'
+    note: 'A vast spherical shell of a trillion icy comets marking the farthest gravitational reach of our Sun.'
   },
   {
     id: 'nearby-stars', short: 'Nearest Stars', name: 'Local Stellar Neighborhood',
     exp: 14.25, pitch: 0.38, col: '#ff9f68',
     spanLabel: '19 Light-Years',
-    note: 'True 3D positions of Alpha/Proxima Centauri (4.24 ly), Barnard’s Star, Sirius (8.6 ly), and Tau Ceti.'
+    note: 'Alpha & Proxima Centauri (4.24 ly), Barnard’s Star, Sirius (8.6 ly), and Tau Ceti suspended in 3D space.'
   },
   {
     id: 'orion-cloud', short: 'Local Bubble', name: 'Local Bubble & Orion Clouds',
     exp: 15.65, pitch: 0.44, col: '#e07a5f',
     spanLabel: '470 Light-Years',
-    note: 'A 300-ly supernova-carved cavity surrounding our Sun, bordered by glowing star-forming nebulae.'
+    note: 'A 300-light-year supernova cavity cradling our Sun, ringed by glowing star-forming nebulae.'
   },
   {
     id: 'orion-arm', short: 'Orion Arm', name: 'Orion–Cygnus Spiral Arm',
     exp: 16.95, pitch: 0.52, col: '#7db7ff',
     spanLabel: '9,400 Light-Years',
-    note: 'A luminous minor spiral river of young blue O-type stars and nebulae sweeping around the galactic core.'
+    note: 'A sweeping stellar river of young blue O-type stars winding around the galactic core.'
   },
   {
     id: 'milky-way', short: 'Milky Way', name: 'The Milky Way Galaxy',
     exp: 17.98, pitch: 0.62, col: '#9ec5fe',
     spanLabel: '100,000 Light-Years',
-    note: '200–400 billion stars spiraling around Sagittarius A*. Our entire Solar System sits 26,670 ly out on the cyan beacon.'
+    note: '300 billion suns spiraling around Sagittarius A*. Every human who ever lived is inside that tiny cyan ring.'
   },
   {
     id: 'local-group', short: 'Local Group', name: 'The Local Group of Galaxies',
     exp: 19.68, pitch: 0.48, col: '#c7b8ea',
     spanLabel: '5 Million Light-Years',
-    note: 'Milky Way, Andromeda (M31), Triangulum (M33), and the Magellanic Clouds bound together by gravity.'
+    note: 'Milky Way, Andromeda (M31), Triangulum (M33), and the Magellanic Clouds dancing through intergalactic space.'
   },
   {
     id: 'virgo', short: 'Virgo Cluster', name: 'Virgo Supercluster',
     exp: 20.95, pitch: 0.44, col: '#93c5fd',
     spanLabel: '100 Million Light-Years',
-    note: 'Over 100 galaxy groups and 47,000 galaxies surrounding the massive Virgo Cluster core.'
+    note: 'Over 100 galaxy groups and 47,000 galaxies surrounding the massive Virgo core.'
   },
   {
     id: 'laniakea', short: 'Laniakea', name: 'Laniakea Supercluster',
@@ -500,26 +524,37 @@ export const COSMIC_LANDMARKS = [
     id: 'universe', short: 'Observable Universe', name: 'Observable Universe & CMB',
     exp: 23.944, pitch: 0.42, col: '#64dfdf',
     spanLabel: '93 Billion Light-Years',
-    note: 'Two trillion galaxies woven along cosmic dark-matter filaments inside the glowing microwave horizon.'
+    note: 'Two trillion galaxies woven along cosmic filaments — and somehow, a tiny speck inside it learned to look up and wonder.'
   }
 ];
 
 export function describeCosmicScale(exp) {
   const km = Math.pow(10, exp);
-  const earths = km / 12756;
-  const light = formatLightTimeFromKm(km);
-  let analogy = '';
-  if (exp < 5.0) analogy = `${earths.toFixed(1)}× Earth’s diameter`;
-  else if (exp < 7.5) analogy = `${Math.round(earths).toLocaleString()} Earths side-by-side`;
-  else if (exp < 11.2) analogy = `${(km / KM_PER_AU).toFixed(1)} AU across`;
-  else if (exp < 16.5) analogy = `${(km / LY_KM).toFixed(exp < 13.5 ? 2 : 0)} light-years across`;
-  else if (exp < 19.2) analogy = `${((km / LY_KM) / 1000).toFixed(1)}K light-years across`;
-  else if (exp < 22.2) analogy = `${((km / LY_KM) / 1e6).toFixed(1)}M light-years across`;
-  else analogy = `${((km / LY_KM) / 1e9).toFixed(1)}B light-years across`;
+  let spanText = '';
+  let lightText = '';
+  let earthFeel = '';
 
-  return {
-    spanText: formatCompactDist(km),
-    lightText: light,
-    analogy
-  };
+  if (km < 0.001) {
+    spanText = `${Math.round(km * 1e5)} cm`;
+    lightText = `${(km / 299792.458 * 1e9).toFixed(1)} nanosec`;
+    earthFeel = 'Standing right on Earth’s surface';
+  } else if (km < 1.0) {
+    spanText = `${Math.round(km * 1000)} m`;
+    lightText = `${(km / 299792.458 * 1e6).toFixed(2)} microsec`;
+    earthFeel = 'Backyard horizon scale';
+  } else {
+    spanText = formatCompactDist(km);
+    lightText = formatLightTimeFromKm(km);
+    const earths = km / 12756;
+    if (exp < 3.6) earthFeel = 'Rising above Earth’s surface';
+    else if (exp < 4.6) earthFeel = `${earths.toFixed(1)}× Earth’s diameter`;
+    else if (exp < 7.5) earthFeel = `${Math.round(earths).toLocaleString()} Earths wide`;
+    else if (exp < 11.2) earthFeel = `${(km / KM_PER_AU).toFixed(1)} AU · Earth is a sub-pixel speck`;
+    else if (exp < 16.5) earthFeel = `${(km / LY_KM).toFixed(exp < 13.5 ? 2 : 0)} ly · Solar System vanishes`;
+    else if (exp < 19.2) earthFeel = `${((km / LY_KM) / 1000).toFixed(1)}K ly · 1 of 300B stars`;
+    else if (exp < 22.2) earthFeel = `${((km / LY_KM) / 1e6).toFixed(1)}M ly · 1 of 100K galaxies`;
+    else earthFeel = `${((km / LY_KM) / 1e9).toFixed(1)}B ly · 2 trillion galaxies`;
+  }
+
+  return { spanText, lightText, analogy: earthFeel };
 }

@@ -19,6 +19,8 @@ export function createEarthMaterial(textures, sunDir) {
       uCloudOffset: { value: 0.0 }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 vUv;
       varying vec3 vNormalWorld;
       varying vec3 vWorldPos;
@@ -28,9 +30,12 @@ export function createEarthMaterial(textures, sunDir) {
         vWorldPos = wp.xyz;
         vNormalWorld = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform sampler2D uDayMap, uNightMap, uSpecMap, uCloudMap;
       uniform float uHasClouds, uHasNight, uCloudOffset;
       uniform vec3 uSunDir;
@@ -75,6 +80,7 @@ export function createEarthMaterial(textures, sunDir) {
         vec3 aerial = limbCol * fresnel * (dayFactor * 0.64 + twilight * 0.48);
 
         gl_FragColor = vec4(surfMix * dayFactor + cities + aerial, 1.0);
+        #include <logdepthbuf_fragment>
       }
     `
   });
@@ -94,15 +100,20 @@ export function createAtmoHaloMaterial(sunDir, dayColor = [0.22, 0.62, 1.0], sun
       uIntensity:{ value: intensity }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec3 vN, vW;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vW = wp.xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform vec3 uSunDir, uDayCol, uSunCol;
       uniform float uIntensity;
       varying vec3 vN, vW;
@@ -116,6 +127,7 @@ export function createAtmoHaloMaterial(sunDir, dayColor = [0.22, 0.62, 1.0], sun
         float sun = exp(-pow((ndl + 0.05) / 0.18, 2.0));
         vec3 col = mix(uDayCol, uSunCol, sun * 0.72);
         gl_FragColor = vec4(col, rim * (day * uIntensity + sun * 0.54));
+        #include <logdepthbuf_fragment>
       }
     `
   });
@@ -152,6 +164,8 @@ export function createPlanetMaterial(mapTex, sunDir, opts = {}) {
       uCenter:      { value: planetCenter.clone() }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 vUv;
       varying vec3 vN, vW;
       void main() {
@@ -160,9 +174,12 @@ export function createPlanetMaterial(mapTex, sunDir, opts = {}) {
         vW = wp.xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform sampler2D uMap;
       uniform vec3 uSunDir, uAtmoCol, uRingNormal, uCenter;
       uniform float uAtmoAmt, uRough, uAmbient, uRingShadow, uRingInner, uRingOuter;
@@ -178,11 +195,9 @@ export function createPlanetMaterial(mapTex, sunDir, opts = {}) {
         float ndl = max(0.0, dot(N, L));
         float ndv = max(0.02, dot(N, V));
 
-        // Blend Lambertian & Lommel-Seeliger (makes Moon/Mercury/Mars regolith feel real!)
         float ls = ndl / (ndl + ndv + 0.25) * 1.42;
         float diff = mix(ndl, ls, uRough);
 
-        // Analytic Saturn Ring Shadow cast onto planet clouds
         float rShad = 1.0;
         if (uRingShadow > 0.5 && ndl > 0.0) {
           float denom = dot(L, uRingNormal);
@@ -207,6 +222,7 @@ export function createPlanetMaterial(mapTex, sunDir, opts = {}) {
 
         vec3 col = albedo * (diff * 1.18 * rShad + uAmbient) + limb;
         gl_FragColor = vec4(col, 1.0);
+        #include <logdepthbuf_fragment>
       }
     `
   });
@@ -225,6 +241,8 @@ export function createSaturnRingMaterial(ringTex, sunDir, planetCenter, planetRa
       uRadius:  { value: planetRadius }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 vUv;
       varying vec3 vW;
       void main() {
@@ -232,9 +250,12 @@ export function createSaturnRingMaterial(ringTex, sunDir, planetCenter, planetRa
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vW = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform sampler2D uRingMap;
       uniform vec3 uSunDir, uCenter;
       uniform float uRadius;
@@ -248,7 +269,6 @@ export function createSaturnRingMaterial(ringTex, sunDir, planetCenter, planetRa
 
         vec3 rel = vW - uCenter;
         vec3 L = normalize(uSunDir);
-        // Ray from ring point toward Sun: does it intersect Saturn's sphere?
         float proj = dot(rel, L);
         float shadow = 1.0;
         if (proj < 0.0) {
@@ -260,6 +280,7 @@ export function createSaturnRingMaterial(ringTex, sunDir, planetCenter, planetRa
 
         vec3 col = tex.rgb * vec3(1.04, 0.98, 0.88) * shadow;
         gl_FragColor = vec4(col, alpha * 0.94);
+        #include <logdepthbuf_fragment>
       }
     `
   });
@@ -273,6 +294,8 @@ export function createBoilingSunMaterial(sunTex) {
       uSunMap: { value: sunTex }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 vUv;
       varying vec3 vN, vW, vPos;
       void main() {
@@ -282,9 +305,12 @@ export function createBoilingSunMaterial(sunTex) {
         vW = wp.xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform float uTime;
       uniform sampler2D uSunMap;
       varying vec2 vUv;
@@ -328,14 +354,13 @@ export function createBoilingSunMaterial(sunTex) {
         float limbDark = pow(ndv, 0.42);
         vec3 coronaRim = vec3(1.2, 0.48, 0.08) * pow(1.0 - ndv, 3.2) * 1.15;
         gl_FragColor = vec4(surface * (0.45 + 0.78 * limbDark) + coronaRim, 1.0);
+        #include <logdepthbuf_fragment>
       }
     `
   });
 }
 
 // 6. TRUE RAYMARCHED GLSL BLACK HOLE (Sagittarius A* — Interstellar Gargantua Style!)
-//    Real curved null geodesics, Einstein photon ring, Doppler-beamed relativistic
-//    accretion disk bent visibly over & under the shadow, plus lensed starfield!
 export function createBlackHoleMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -344,18 +369,23 @@ export function createBlackHoleMaterial() {
     uniforms: {
       uTime:     { value: 0 },
       uCenter:   { value: new THREE.Vector3(0, 0, 0) },
-      uRadius:   { value: 11.5 }, // Schwarzschild event horizon visual radius
-      uDilation: { value: 0.0 }   // 0..1 relativistic dilation overdrive
+      uRadius:   { value: 11.5 },
+      uDilation: { value: 0.0 }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec3 vWorldPos;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform float uTime, uRadius, uDilation;
       uniform vec3 uCenter;
       varying vec3 vWorldPos;
@@ -388,7 +418,6 @@ export function createBlackHoleMaterial() {
         vec3 ro = cameraPosition - uCenter;
         vec3 rd = normalize(vWorldPos - cameraPosition);
 
-        // Gently tilt the accretion disk plane for dramatic Gargantua framing
         float tiltX = 0.17;
         float ct = cos(tiltX), st = sin(tiltX);
         mat3 rotDisk = mat3(1.0, 0.0, 0.0,  0.0, ct, -st,  0.0, st, ct);
@@ -399,7 +428,6 @@ export function createBlackHoleMaterial() {
         float diskInner = rs * 1.48;
         float diskOuter = rs * 5.6;
 
-        // Start ray near bounding sphere if camera is far away
         float b = dot(ro, rd);
         float c = dot(ro, ro) - (rs * 9.2) * (rs * 9.2);
         float disc = b * b - c;
@@ -415,7 +443,6 @@ export function createBlackHoleMaterial() {
         float minR = 1e6;
         float speed = mix(1.0, 0.28, uDilation);
 
-        // Geodesic raymarch loop (56 steps — fast & crisp on WebGL)
         for (int i = 0; i < 56; i++) {
           float r = length(pos);
           minR = min(minR, r);
@@ -426,18 +453,15 @@ export function createBlackHoleMaterial() {
           }
           if (r > rs * 10.5 && i > 8) break;
 
-          // Step size scales with distance from horizon for crisp photon ring
           float stepLen = max(rs * 0.14, (r - rs) * 0.24);
           stepLen = min(stepLen, rs * 1.15);
 
-          // Schwarzschild gravitational deflection: a ~ -1.5 * rs * (L^2 / r^5) * pos
           vec3 h = cross(pos, dir);
           float h2 = dot(h, h);
           vec3 accel = -1.5 * rs * h2 * pos / pow(r, 5.0);
           vec3 nextDir = normalize(dir + accel * stepLen);
           vec3 nextPos = pos + dir * stepLen;
 
-          // Check intersection with equatorial accretion disk (y = 0)
           if (pos.y * nextPos.y <= 0.0) {
             float frac = abs(pos.y) / (abs(pos.y) + abs(nextPos.y) + 1e-5);
             vec3 hit = mix(pos, nextPos, frac);
@@ -445,14 +469,12 @@ export function createBlackHoleMaterial() {
             if (hr > diskInner && hr < diskOuter) {
               float radialT = (hr - diskInner) / (diskOuter - diskInner);
               float ang = atan(hit.z, hit.x);
-              // Keplerian shear spiral swirl
               float swirl = ang + (3.8 / (radialT + 0.25)) - uTime * speed * (1.45 / (radialT + 0.35));
               float rings = 0.55 + 0.45 * sin(radialT * 34.0 + fbm2(vec2(radialT * 6.0, swirl * 1.5)) * 4.5);
               float turb = fbm2(vec2(radialT * 9.0, swirl * 2.2));
               float density = smoothstep(0.0, 0.08, radialT) * (1.0 - smoothstep(0.45, 1.0, radialT));
               density *= (0.45 + 0.85 * rings * turb);
 
-              // Relativistic Doppler beaming: left/approaching side bright blue-white, right/receding deep amber-red
               vec3 tangent = normalize(vec3(-hit.z, 0.0, hit.x));
               float doppler = dot(tangent, -dir);
               float boost = pow(clamp(1.0 + doppler * 0.52, 0.35, 1.85), 2.1);
@@ -462,7 +484,6 @@ export function createBlackHoleMaterial() {
               vec3 outerCol = vec3(0.58, 0.16, 0.04);
               vec3 diskCol = mix(innerCol, midCol, smoothstep(0.0, 0.42, radialT));
               diskCol = mix(diskCol, outerCol, smoothstep(0.42, 1.0, radialT));
-              // Blue-shift approaching plasma slightly
               diskCol = mix(diskCol, vec3(0.88, 0.95, 1.25), clamp(doppler * 0.42, 0.0, 0.55));
               if (uDilation > 0.01) {
                 diskCol = mix(diskCol, diskCol * vec3(1.15, 0.88, 0.78), uDilation * 0.45);
@@ -478,22 +499,20 @@ export function createBlackHoleMaterial() {
           dir = nextDir;
         }
 
-        // Sharp Einstein Photon Ring right around the shadow edge (r ~ 1.5 * rs)
         float photonRing = exp(-pow((minR - rs * 1.48) / (rs * 0.11), 2.0));
         vec3 ringGlow = vec3(1.25, 0.88, 0.52) * photonRing * (1.15 + uDilation * 0.45);
 
         if (swallowed) {
-          // Pitch black event horizon shadow framed by foreground disk & photon ring
           vec3 col = accum + ringGlow * 0.55;
           gl_FragColor = vec4(col, 1.0);
         } else {
-          // Subtle Einstein-ring lensed stars around the gravitational well
           float gravHalo = exp(-pow((minR - rs * 1.6) / (rs * 1.35), 2.0));
           vec3 col = accum + ringGlow + vec3(0.32, 0.48, 0.85) * gravHalo * 0.14;
           float outAlpha = clamp(alpha + photonRing * 0.95 + gravHalo * 0.25, 0.0, 1.0);
           if (outAlpha < 0.01) discard;
           gl_FragColor = vec4(col, outAlpha);
         }
+        #include <logdepthbuf_fragment>
       }
     `
   });
@@ -522,13 +541,18 @@ export function createNebulaLayerMaterial(seed = 1.0, style = 'orion') {
       uIrB:      { value: new THREE.Vector3(...irB) }
     },
     vertexShader: `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       varying vec2 vUv;
       void main() {
         vUv = uv;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        #include <logdepthbuf_vertex>
       }
     `,
     fragmentShader: `
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       uniform float uTime, uSeed, uInfraMix, uOpacity;
       uniform vec3 uVisA, uVisB, uIrA, uIrB;
       varying vec2 vUv;
@@ -559,13 +583,12 @@ export function createNebulaLayerMaterial(seed = 1.0, style = 'orion') {
         vec3 colA = mix(uVisA, uIrA, uInfraMix);
         vec3 colB = mix(uVisB, uIrB, uInfraMix);
         vec3 col = mix(colA, colB, smoothstep(0.30, 0.74, n1));
-        // Bright ionized ridge edges
         col += vec3(1.0, 0.88, 0.72) * pow(smoothstep(0.62, 0.92, n2), 2.0) * 0.45;
-        // JWST Infrared peeks cleanly through dust with glowing star knots
         float irSpark = pow(smoothstep(0.78, 0.96, n1 * n2 * 1.45), 3.0) * uInfraMix;
         col += vec3(1.2, 0.75, 0.45) * irSpark;
 
         gl_FragColor = vec4(col * wisps, wisps * uOpacity);
+        #include <logdepthbuf_fragment>
       }
     `
   });
