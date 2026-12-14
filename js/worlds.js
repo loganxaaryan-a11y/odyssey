@@ -1,3 +1,4 @@
+import { clearStage } from './resources.js';
 // ============================================================================
 // ODYSSEY v2 — LOCAL 2K WEBP TEXTURE BANK & ALL 17 FLIGHT / WARP WORLDS
 // ============================================================================
@@ -173,10 +174,7 @@ export class FlightWorldController {
   }
 
   _clearGroup(grp) {
-    while (grp.children.length > 0) {
-      const c = grp.children[0];
-      grp.remove(c);
-    }
+    clearStage(grp, [this.earthMat, this.earthHaloMat, this.sunMat]);
   }
 
   _rebuildTrajectory(curve) {

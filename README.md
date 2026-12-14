@@ -1,29 +1,30 @@
-# Odyssey — 1:1 Earth–Moon, Solar System Observatory & Cosmic Scale
+# Odyssey
 
-An interactive Three.js WebGL space observatory featuring true 1:1 Earth–Moon orbital transit, real 2K planetary textures, a live J2000 Solar System orrery with Tonight’s Real Sky almanac, a real-time GLSL raymarched Sagittarius A\* black hole, and a continuous 16-tier Powers-of-10 voyage across the Observable Universe — paired with [Telescope Live](https://telescope-live-logan-d475.vercel.app/).
+[Open the observatory](https://loganxaaryan-a11y.github.io/odyssey/) · [Telescope Live](https://telescope-live.vercel.app/telescope/index.html)
 
-**Live Site:** https://loganxaaryan-a11y.github.io/odyssey/
+Odyssey is a browser-based Three.js observatory. Start with Cosmic Zoom, enter Earth orbit for a free flight, or choose a journey from the opening screen.
 
-## Highlights
+## Exploring
 
-- **Effortless Planet Journeys & Signature Voyages:** Launch straight from the smoked-titanium canopy shutters or hop across 17 destinations in one tap via the Quick Journey Rail (`[` / `]` shortcuts), with synchronized cinematic story captions.
-- **Self-Hosted 2K WebP Planetary Textures (`assets/textures/`):** NASA & Solar System Scope 2K maps for Earth (day, night cities, specular ocean, clouds), Moon, Mercury, Venus, Mars, Jupiter, Saturn + rings, Uranus, Neptune, Pluto (New Horizons Tombaugh Regio), Sun, and the Milky Way.
-- **Physical GLSL Shaders & HDR ACES Filmic Bloom (`js/shaders.js`):**
-  - Real-time **raymarched Sagittarius A\* black hole** with curved null geodesics, Einstein photon ring, Doppler-beamed accretion disk, and Horizon Dilation mode.
-  - **Planet-shadowed Saturn rings** + analytic ring shadows cast onto Saturn’s clouds + 650 tumbling 3D ice boulders.
-  - Volumetric GLSL **Orion Nebula & Pillars of Creation** with smooth **Hubble Optical ↔ JWST Infrared** morphing.
-  - **HDR Half-Float + ACES Filmic tone mapping** + selective optical bloom.
-- **16-Tier Continuous Powers-of-10 Cosmic Scale (`js/cosmic.js`):** Smooth volumetric cross-fades across 16 nested 3D landmarks from **Earth (`10^4.1 km`)** → **The Sun swallowing the Moon orbit** → **Voyager 1 (165 AU)** → **Oort Cloud** → **Real 3D Nearest Stars** → **Milky Way** → **Local Group** → **Laniakea** → **93B-ly Observable Universe**, with magnetic landmark auto-voyage pacing.
-- **Live J2000 Solar System Observatory & Tonight’s Real Sky (`js/orrery.js`):** Real-time Keplerian orbits, clickable moon zoom, live Moon illumination %, Saturn’s current ring tilt, Jupiter’s Galilean moon order tonight, and direct comparison in Telescope Live.
-- **Adaptive Procedural Web Audio (`js/audio.js`) & Red-Light Night Mode (`R`):** Destination-reactive harmonic space drones + dark-adapted astronomical red-light HUD.
+- **Cosmic Zoom** has 20 stops between a patch of grass and the observable universe. Play at half, normal or double speed. Step with the arrows, drag to rotate, or pinch and scroll to change scale. Each stop links to a related view. Select Cosmic Zoom again to return.
+- **Flight** offers 17 destinations. The bracket keys change worlds. Scrub the flight timeline or select a new pace. The Moon, Mars, Jupiter and Saturn also offer landings on the Moon, Mars, Europa and Titan respectively. On the ground, use Horizon or Find to reorient the camera.
+- **Solar System** starts with compact orbits. Switch to AU spacing to see relative distances. Select a date to pause at noon UTC, accelerate time, or use Today to return to the current date. Select a planet to focus or launch a flight.
+- **Controls** includes optional procedural audio, a cupola overlay, camera angles and night mode. H hides or restores the controls, R switches night mode and Escape closes panels.
 
-## Structure
+## Scale and accuracy
 
-- `index.html` & `styles.css` — Zero-CDN dark observatory shell and design system
-- `js/main.js` — Master renderer, gestures, HUD, and playback orchestrator
-- `js/shaders.js` — Earth, planet, ring shadow, boiling Sun, raymarched black hole, volumetric nebula, and ACES HDR bloom shaders
-- `js/worlds.js` — Local 2K WebP texture bank & all 17 Flight & Space Warp worlds
-- `js/cosmic.js` — 16-landmark continuous Powers-of-10 cosmic scale engine
-- `js/orrery.js` — J2000 Solar System orrery with orbiting moons
-- `js/data.js` — Astronomical ephemeris, Tonight’s Sky almanac, story chapters, and cosmic scale metadata
-- `js/audio.js` — Procedural spatial Web Audio soundscape
+The Earth–Moon journey uses proportional radii and separation, with a compressed travel time. Other flights, surface panoramas and Cosmic Zoom scenes are visual interpretations. The zoom ruler uses logarithmic distances. Dioramas crossfade and some objects are enlarged for visibility. The largest spans describe present-day distances.
+
+The orrery uses a simplified Keplerian model and enlarged planets. The almanac is approximate and does not model a local horizon. Use a dedicated ephemeris for observation planning.
+
+## Running locally
+
+Serve this directory over HTTP, for example with `python3 -m http.server 8000`, then open [localhost](http://localhost:8000). No build step is needed. WebGL is required. Three.js is pinned in the import map and the fonts load from Google Fonts. Planet maps are in `assets/textures/`.
+
+## Checks before publishing
+
+1. Play Cosmic Zoom through the last stop, replay, then scrub across the Moon and Sun. Verify each stop shows its own scene and caption.
+2. Open Sagittarius A* from the Milky Way. Return to Cosmic Zoom and check the chapter and comparison.
+3. Try the four landings, both camera shortcuts and liftoff. Check controls in portrait and landscape.
+4. Pick a date, focus a planet, change the time rate and reset to Today. Open the sky almanac and try Visit.
+5. Switch worlds repeatedly and check for WebGL shader errors or sustained growth in renderer geometry counts.

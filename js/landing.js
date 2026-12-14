@@ -1,3 +1,4 @@
+import { clearStage } from './resources.js';
 // ============================================================================
 // ODYSSEY v3 — PLAYABLE 3D SURFACE LANDINGS (Moon, Mars, Europa, Titan)
 //              Procedural 3D heightfield terrain, boulders, atmospheric domes,
@@ -177,7 +178,7 @@ export class SurfaceLandingController {
   }
 
   _clear() {
-    while (this.group.children.length > 0) this.group.remove(this.group.children[0]);
+    clearStage(this.group);
     this.dustPoints = null;
     this.skyWorld = null;
   }
@@ -380,7 +381,7 @@ export class SurfaceLandingController {
     camera.position.set(0, state.landAlt, 0);
 
     const euler = new THREE.Euler(
-      Math.max(-0.22, Math.min(0.88, 0.14 + state.pitchOff)),
+      Math.max(-0.95, Math.min(1.18, state.pitchOff)),
       state.yawOff,
       0,
       'YXZ'
