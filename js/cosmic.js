@@ -14,10 +14,17 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function tierAlpha(diff, minD = -2.3, fadeInEnd = -0.7, fadeOutStart = 0.75, maxD = 1.9) {
-  const aIn = smoothstep(minD, fadeInEnd, diff);
-  const aOut = 1.0 - smoothstep(fadeOutStart, maxD, diff);
-  return aIn * aOut;
+// The flight and orrery share the same texture maps. Only the scale view fades.
+function fadingShader(source) {
+  const mat = source.clone();
+  for (const [key, uniform] of Object.entries(source.uniforms)) {
+    if (uniform.value?.isTexture) mat.uniforms[key] = uniform;
+  }
+  mat.transparent = true;
+  mat.uniforms.uOpacity = {value: 1};
+  mat.fragmentShader = 'uniform float uOpacity;\n' + source.fragmentShader.replace(
+    '#include <logdepthbuf_fragment>', 'gl_FragColor.a *= uOpacity;\n#include <logdepthbuf_fragment>');
+  return mat;
 }
 
 function setGroupOpacity(obj, alpha) {
@@ -79,8 +86,21 @@ export class CosmicScaleController {
     this.pinTags = [];
 
     this._buildDepthStreaks();
-    this._buildAllTiers(earthMat, sunMat);
+    const earth = fadingShader(earthMat);
+    earth.uniforms.uSunDir.value.set(-0.65, 0.55, 0.55).normalize();
+    this.sun = fadingShader(sunMat);
+    this._buildAllTiers(earth, this.sun);
     this._buildPinTags();
+    this.hold = 0;
+    this.lastTarget = null;
+    this.motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // PointsMaterial does not scale its point size with the parent transform.
+    for (const tier of this.tiers) {
+      tier.points = [];
+      tier.obj.traverse(child => {
+        if (child.isPoints) tier.points.push([child.material, child.material.size]);
+      });
+    }
   }
 
   _buildDepthStreaks() {
@@ -114,10 +134,6 @@ export class CosmicScaleController {
     this.tiers.push({
       exp,
       obj,
-      minD: opts.minD ?? -2.3,
-      fadeInEnd: opts.fadeInEnd ?? -0.7,
-      fadeOutStart: opts.fadeOutStart ?? 0.75,
-      maxD: opts.maxD ?? 1.9,
       spin: opts.spin ?? 0,
       onUpdate: opts.onUpdate ?? null
     });
@@ -129,7 +145,7 @@ export class CosmicScaleController {
     // ------------------------------------------------------------------------
     const groundGrp = new THREE.Group();
     const soilMat = new THREE.MeshStandardMaterial({
-      color: 0x26321b, roughness: 0.95, transparent: true, opacity: 1.0
+      color: 0x483625, roughness: 0.95, transparent: true, opacity: 1.0
     });
     const soilDisk = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.08, 48), soilMat);
     soilDisk.position.y = -0.04;
@@ -151,9 +167,41 @@ export class CosmicScaleController {
       groundGrp.add(peb);
     }
 
+    // Short tufts catch the light around a winding path.
+    const meadow = new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,4),
+      new THREE.MeshStandardMaterial({transparent:true, roughness:0.85}), 1550);
+    const stem = new THREE.Object3D();
+    const grassColor = new THREE.Color();
+    for (let i = 0; i < meadow.count; i++) {
+      const a = Math.random()*Math.PI*2, r = Math.sqrt(Math.random());
+      const h = .012 + .13 * Math.random() * r*r;
+      stem.position.set(r*Math.cos(a), h*.41, r*Math.sin(a));
+      stem.rotation.set(Math.random()-.5, a, Math.random()-.5);
+      stem.scale.set(.018,h,.01);
+      stem.updateMatrix();
+      meadow.setMatrixAt(i,stem.matrix);
+      meadow.setColorAt(i,grassColor.setHSL(.19+Math.random()*.085,.63,.10+Math.random()*.20));
+    }
+    groundGrp.add(meadow);
+    const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.018, 0),
+      new THREE.MeshStandardMaterial({transparent:true, roughness:.7}), 144);
+    for (let i=0; i<24; i++) {
+      const a = Math.random()*Math.PI*2, r = .62 + Math.random()*.35;
+      for (let j=0; j<6; j++) {
+        const dx = j ? Math.sin(j*1.257)*.025 : 0;
+        const dz = j ? Math.cos(j*1.257)*.025 : 0;
+        stem.position.set(Math.cos(a)*r+dx, .068 + (j ? 0 : .013), Math.sin(a)*r+dz);
+        stem.scale.set(1,.58,1);
+        stem.updateMatrix();
+        flowers.setMatrixAt(i*6+j, stem.matrix);
+        flowers.setColorAt(i*6+j,grassColor.setHex(j ? (i%3 ? 0xffedc5 : 0xc6a4ff) : 0xfbb52b));
+      }
+    }
+    groundGrp.add(flowers);
+
     // Swaying grass blades around the living patch
     const blades = [];
-    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.75, transparent: true, opacity: 0.95 });
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x96c848, roughness: 0.75, transparent: true, opacity: 0.95 });
     for (let i = 0; i < 42; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = 0.25 + Math.random() * 0.72;
@@ -169,19 +217,30 @@ export class CosmicScaleController {
 
     // 6 Animated 3D Walking Ants (head + thorax + abdomen) tracing organic paths!
     const ants = [];
-    const antMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.15, transparent: true, opacity: 1.0 });
+    const antMat = new THREE.MeshStandardMaterial({ color: 0xf18426, roughness: 0.45, metalness: 0.15, transparent: true, opacity: 1.0 });
     for (let i = 0; i < 6; i++) {
       const ant = new THREE.Group();
       const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), antMat); s1.position.z = 0.032; s1.userData.baseOpacity = 1.0;
       const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), antMat); s2.userData.baseOpacity = 1.0;
       const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), antMat); s3.position.z = -0.038; s3.scale.set(0.85, 0.85, 1.3); s3.userData.baseOpacity = 1.0;
       ant.add(s1, s2, s3);
+      const legs = [];
+      for (const side of [-1,1]) {
+        for (let n = -1; n <= 1; n++) {
+          const dz = n * .025;
+          legs.push(0,0,dz*.45, side*.032,.008,dz, side*.032,.008,dz, side*.051,-.024,dz*1.35);
+        }
+        legs.push(side*.008,.009,.04,side*.024,.027,.069);
+      }
+      const limbs = new THREE.BufferGeometry();
+      limbs.setAttribute('position',new THREE.Float32BufferAttribute(legs,3));
+      ant.add(new THREE.LineSegments(limbs,new THREE.LineBasicMaterial({color:0xffae5c,transparent:true})));
+      ant.scale.setScalar(1.3);
       groundGrp.add(ant);
       ants.push({ grp: ant, r: 0.18 + i * 0.11, spd: 0.42 + (i % 3) * 0.16, off: i * 1.15, dir: i % 2 ? 1 : -1 });
     }
 
     this._registerTier(-3.50, groundGrp, {
-      minD: -2.2, fadeInEnd: -0.6, fadeOutStart: 0.9, maxD: 2.0,
       onUpdate: (now) => {
         const t = now * 0.001;
         blades.forEach((b) => { b.rotation.x = Math.sin(t * 1.6 + b.userData.phase) * 0.12; });
@@ -189,8 +248,8 @@ export class CosmicScaleController {
           const ang = a.off + t * a.spd * a.dir;
           const x = Math.cos(ang) * a.r + Math.sin(ang * 2.3) * 0.05;
           const z = Math.sin(ang) * a.r;
-          a.grp.position.set(x, 0.025, z);
-          a.grp.rotation.y = -ang * a.dir + (a.dir > 0 ? 0 : Math.PI);
+          a.grp.position.set(x, 0.037, z);
+          a.grp.rotation.y = -ang + (a.dir > 0 ? 0 : Math.PI);
         });
       }
     });
@@ -256,7 +315,7 @@ export class CosmicScaleController {
       tree.userData.baseOpacity = 0.96;
       gazerGrp.add(tree);
     }
-    this._registerTier(-1.82, gazerGrp, { minD: -2.1, fadeInEnd: -0.6, fadeOutStart: 0.85, maxD: 1.9, spin: 0.02 });
+    this._registerTier(-1.82, gazerGrp, { spin: 0.02 });
 
     // ------------------------------------------------------------------------
     // TIER 3: CITY & COASTLINE LIGHTS (15 km · 10^1.18 km)
@@ -295,7 +354,7 @@ export class CosmicScaleController {
     cPts.userData.baseOpacity = 0.90;
     cityGrp.add(cPts);
     cityGrp.add(makeCircleRing(1.0, 0xf6bd60, 0.32));
-    this._registerTier(1.18, cityGrp, { minD: -2.2, fadeInEnd: -0.65, fadeOutStart: 0.85, maxD: 1.9, spin: 0.015 });
+    this._registerTier(1.18, cityGrp, { spin: 0.015 });
 
     // ------------------------------------------------------------------------
     // TIER 4: STRATOSPHERE & CLOUD DECK (400 km · 10^2.60 km)
@@ -315,7 +374,7 @@ export class CosmicScaleController {
     cloudDisk.userData.baseOpacity = 0.52;
     cloudGrp.add(cloudDisk);
     cloudGrp.add(makeCircleRing(1.02, 0x60b6ff, 0.62));
-    this._registerTier(2.60, cloudGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 0.85, maxD: 1.8, spin: 0.03 });
+    this._registerTier(2.60, cloudGrp, { spin: 0.03 });
 
     // ------------------------------------------------------------------------
     // TIER 5: ROTATING PLANET EARTH (12,756 km · 10^4.106 km)
@@ -326,7 +385,6 @@ export class CosmicScaleController {
     earthGrp.add(earthSphere);
     earthGrp.add(makeCircleRing(0.56, 0x60b6ff, 0.42));
     this._registerTier(4.106, earthGrp, {
-      minD: -2.2, fadeInEnd: -0.75, fadeOutStart: 1.4, maxD: 2.6,
       spin: 0.18
     });
 
@@ -334,6 +392,9 @@ export class CosmicScaleController {
     // TIER 6: EARTH & REAL 2K TEXTURED MOON ORBITING (768,800 km · 10^5.886)
     // ------------------------------------------------------------------------
     const moonGrp = new THREE.Group();
+    const home = new THREE.Mesh(new THREE.SphereGeometry(.045,24,18),
+      new THREE.MeshBasicMaterial({map:this.textures.get('earth_day'), transparent:true}));
+    moonGrp.add(home, makeGlowSprite(this.glowTex, 0x71ccff, .18, .65));
     moonGrp.add(makeCircleRing(1.0, 0x9fd6ff, 0.72));
     const moonMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.085, 32, 24),
@@ -348,7 +409,6 @@ export class CosmicScaleController {
     moonGrp.add(moonMesh);
     moonMesh.add(makeGlowSprite(this.glowTex, 0xdbeafe, 0.30, 0.45));
     this._registerTier(5.886, moonGrp, {
-      minD: -2.2, fadeInEnd: -0.6, fadeOutStart: 0.9, maxD: 2.1,
       onUpdate: (now, dt) => {
         const a = now * 0.00055;
         moonMesh.position.set(Math.cos(a), 0, Math.sin(a));
@@ -368,9 +428,14 @@ export class CosmicScaleController {
     );
     sunShell.userData.baseOpacity = 0.22;
     sunGrp.add(sunShell);
+    const sunDisk = new THREE.Mesh(new THREE.SphereGeometry(.89, 64, 42), sunMat.clone());
+    for (const [key, uniform] of Object.entries(sunMat.uniforms)) {
+      if (key !== 'uOpacity') sunDisk.material.uniforms[key] = uniform;
+    }
+    sunGrp.add(sunDisk);
     sunGrp.add(makeCircleRing(0.92, 0xffd166, 0.78));
     sunGrp.add(makeGlowSprite(this.warmGlowTex, 0xffc857, 2.55, 0.56));
-    this._registerTier(6.144, sunGrp, { minD: -1.9, fadeInEnd: -0.35, fadeOutStart: 0.65, maxD: 1.7, spin: 0.08 });
+    this._registerTier(6.144, sunGrp, { spin: 0.08 });
 
     // ------------------------------------------------------------------------
     // TIER 8: INNER PLANETS — REAL 2K MERCURY, VENUS, EARTH & MARS SWEEPING IN!
@@ -398,7 +463,6 @@ export class CosmicScaleController {
       return { orb, ...sp };
     });
     this._registerTier(8.48, innerGrp, {
-      minD: -2.2, fadeInEnd: -0.65, fadeOutStart: 0.9, maxD: 2.1,
       onUpdate: (now, dt) => {
         innerOrbs.forEach((d, i) => {
           const a = i * 1.45 + now * 0.00038 * d.spd;
@@ -412,6 +476,7 @@ export class CosmicScaleController {
     // TIER 9: OUTER GIANT PLANETS — REAL 2K JUPITER, RINGED SATURN, URANUS, NEPTUNE
     // ------------------------------------------------------------------------
     const outerGrp = new THREE.Group();
+    outerGrp.add(makeGlowSprite(this.warmGlowTex, 0xffdf8c, .21, 1));
     const outerSpecs = [
       { id: 'jupiter', r: 0.20, sz: 0.072, col: 0xd4a373, spd: 0.44 },
       { id: 'saturn',  r: 0.38, sz: 0.062, col: 0xe9d8a6, spd: 0.30, rings: true },
@@ -440,7 +505,6 @@ export class CosmicScaleController {
       return { holder, orb, ...sp };
     });
     this._registerTier(9.954, outerGrp, {
-      minD: -2.2, fadeInEnd: -0.65, fadeOutStart: 0.9, maxD: 2.0,
       onUpdate: (now, dt) => {
         outerOrbs.forEach((d, i) => {
           const a = i * 2.05 + now * 0.00024 * d.spd;
@@ -472,7 +536,7 @@ export class CosmicScaleController {
     const vBeacon = makeGlowSprite(this.warmGlowTex, 0xffd166, 0.24, 1.0);
     vBeacon.position.set(0.84, 0.26, -0.48);
     kuiperGrp.add(vBeacon);
-    this._registerTier(10.69, kuiperGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 0.85, maxD: 1.9, spin: 0.025 });
+    this._registerTier(10.69, kuiperGrp, { spin: 0.025 });
 
     // 11. Heliosphere Bubble (10^11.60)
     const helioGrp = new THREE.Group();
@@ -481,7 +545,7 @@ export class CosmicScaleController {
     helioMesh.userData.baseOpacity = 0.12;
     helioGrp.add(helioMesh);
     helioGrp.add(makeCircleRing(0.95, 0x64dfdf, 0.42));
-    this._registerTier(11.60, helioGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 0.85, maxD: 1.9, spin: 0.015 });
+    this._registerTier(11.60, helioGrp, { spin: 0.015 });
 
     // 12. 3D Spherical Oort Cloud (10^13.05)
     const oortGrp = new THREE.Group();
@@ -496,7 +560,7 @@ export class CosmicScaleController {
     oPts.userData.baseOpacity = 0.65;
     oortGrp.add(oPts);
     oortGrp.add(makeCircleRing(1.0, 0xa8dadc, 0.34));
-    this._registerTier(13.05, oortGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 0.9, maxD: 2.0, spin: 0.015 });
+    this._registerTier(13.05, oortGrp, { spin: 0.015 });
 
     // 13. Local Stellar Neighborhood (10^14.25)
     const starsGrp = new THREE.Group();
@@ -521,7 +585,7 @@ export class CosmicScaleController {
     bLine.userData.baseOpacity = 0.26;
     starsGrp.add(bLine);
     starsGrp.add(makeCircleRing(1.0, 0xff9f68, 0.30));
-    this._registerTier(14.25, starsGrp, { minD: -2.1, fadeInEnd: -0.6, fadeOutStart: 0.9, maxD: 2.0, spin: 0.012 });
+    this._registerTier(14.25, starsGrp, { spin: 0.012 });
 
     // 14. Local Bubble & Orion Clouds (10^15.65)
     const bubbleGrp = new THREE.Group();
@@ -531,7 +595,7 @@ export class CosmicScaleController {
     [[0.72, -0.14, 0.44, 0xe07a5f, 0.65], [-0.62, 0.22, -0.46, 0x64dfdf, 0.55], [0.24, 0.35, -0.78, 0xf2cc8f, 0.58], [-0.45, -0.28, 0.65, 0x81b29a, 0.52]].forEach(([x, y, z, col, sz]) => {
       const neb = makeGlowSprite(this.glowTex, col, sz, 0.46); neb.position.set(x, y, z); bubbleGrp.add(neb);
     });
-    this._registerTier(15.65, bubbleGrp, { minD: -2.1, fadeInEnd: -0.6, fadeOutStart: 0.9, maxD: 2.0, spin: 0.01 });
+    this._registerTier(15.65, bubbleGrp, { spin: 0.01 });
 
     // 15. Orion–Cygnus Spiral Arm (10^16.95)
     const armGrp = new THREE.Group();
@@ -551,25 +615,26 @@ export class CosmicScaleController {
     const aPts = new THREE.Points(aGeo, new THREE.PointsMaterial({ size: 0.032, map: this.glowTex, vertexColors: true, transparent: true, opacity: 0.80, blending: THREE.AdditiveBlending, depthWrite: false }));
     aPts.userData.baseOpacity = 0.80;
     armGrp.add(aPts);
-    this._registerTier(16.95, armGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 0.85, maxD: 1.9, spin: 0.008 });
+    this._registerTier(16.95, armGrp, { spin: 0.008 });
 
     // 16. Milky Way Galaxy (10^17.98)
     const mwGrp = new THREE.Group();
-    mwGrp.add(buildSpiralGalaxy(4, 22000, 1.0, 0xfff0c8, 0x6ba8ff));
+    mwGrp.add(buildSpiralGalaxy(4, 62000, 1.0, 0xfff0c8, 0x6ba8ff));
     mwGrp.add(makeGlowSprite(this.warmGlowTex, 0xffe4a0, 0.52, 0.72));
     const solPin = makeCircleRing(0.052, 0x56cfe1, 0.95, 32); solPin.position.set(0.52, 0.02, 0.0); mwGrp.add(solPin);
     const solGlow = makeGlowSprite(this.glowTex, 0x56cfe1, 0.14, 0.95); solGlow.position.set(0.52, 0.02, 0.0); mwGrp.add(solGlow);
-    this._registerTier(17.98, mwGrp, { minD: -2.4, fadeInEnd: -0.75, fadeOutStart: 1.15, maxD: 2.3, spin: 0.035 });
+    this._registerTier(17.98, mwGrp, { spin: 0.035 });
 
     // 17. Local Group (10^19.68)
     const lgGrp = new THREE.Group();
+    lgGrp.add(buildSpiralGalaxy(4, 6500, .18, 0xfff0c8, 0x6ba8ff));
     const andro = buildSpiralGalaxy(2, 9500, 0.24, 0xfff0c8, 0x9ec5fe);
     andro.position.set(0.76, 0.14, -0.38); andro.rotation.set(0.75, 0.25, 0.35); lgGrp.add(andro);
     const tri = buildSpiralGalaxy(2, 3200, 0.11, 0xffe5a8, 0x7dd3fc);
     tri.position.set(0.88, -0.10, -0.14); tri.rotation.set(0.35, -0.4, 0.2); lgGrp.add(tri);
     const lmc = makeGlowSprite(this.glowTex, 0xa8dadc, 0.12, 0.8); lmc.position.set(-0.14, -0.12, 0.16); lgGrp.add(lmc);
     lgGrp.add(makeCircleRing(1.0, 0xc7b8ea, 0.26));
-    this._registerTier(19.68, lgGrp, { minD: -2.2, fadeInEnd: -0.6, fadeOutStart: 0.95, maxD: 2.1, spin: 0.015 });
+    this._registerTier(19.68, lgGrp, { spin: 0.015 });
 
     // 18. Virgo Supercluster (10^20.95)
     const virgoGrp = new THREE.Group();
@@ -586,7 +651,7 @@ export class CosmicScaleController {
     const vPts = new THREE.Points(vGeo, new THREE.PointsMaterial({ size: 0.032, map: this.glowTex, vertexColors: true, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
     vPts.userData.baseOpacity = 0.82;
     virgoGrp.add(vPts);
-    this._registerTier(20.95, virgoGrp, { minD: -2.1, fadeInEnd: -0.6, fadeOutStart: 0.95, maxD: 2.0, spin: 0.012 });
+    this._registerTier(20.95, virgoGrp, { spin: 0.012 });
 
     // 19. Laniakea Supercluster (10^21.72)
     const laniGrp = new THREE.Group();
@@ -601,59 +666,58 @@ export class CosmicScaleController {
       laniGrp.add(line);
     }
     const gaCore = makeGlowSprite(this.warmGlowTex, 0xffd166, 0.42, 0.88); gaCore.position.set(0.18, 0, -0.12); laniGrp.add(gaCore);
-    this._registerTier(21.72, laniGrp, { minD: -2.0, fadeInEnd: -0.6, fadeOutStart: 1.05, maxD: 2.1, spin: 0.014 });
+    this._registerTier(21.72, laniGrp, { spin: 0.014 });
 
     // 20. Observable Universe & CMB (10^23.944)
     const webGrp = new THREE.Group();
-    const web = buildCosmicWeb(1.12, 36, 17000);
+    const web = buildCosmicWeb(1.05, 160, 43000, 0.37);
     web.traverse((c) => { if (c.material) c.userData.baseOpacity = c.material.opacity; });
+    web.userData.ptsMat.size *= .65;
+    web.userData.ptsMat.map = this.glowTex;
+    web.traverse(c => { if (c.isPoints) c.userData.baseOpacity = .43; });
     webGrp.add(web);
-    const cmb = new THREE.Mesh(new THREE.SphereGeometry(1.16, 36, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.09, wireframe: true, depthWrite: false }));
-    cmb.userData.baseOpacity = 0.09;
+    const cmb = new THREE.Mesh(new THREE.SphereGeometry(1.16, 36, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.025, wireframe: true, depthWrite: false }));
+    cmb.userData.baseOpacity = 0.025;
     webGrp.add(cmb);
-    this._registerTier(23.944, webGrp, { minD: -2.2, fadeInEnd: -0.8, fadeOutStart: 2.0, maxD: 3.0, spin: 0.016 });
+    this._registerTier(23.944, webGrp, { spin: 0.016 });
   }
 
   _buildPinTags() {
     this.labelsEl.innerHTML = '';
     const pins = [
-      { label: 'Living Ground · Ants (30 cm)',  exp: -3.50,  off: new THREE.Vector3(0, 0.32, 0) },
-      { label: 'Backyard Telescope (15 m)',     exp: -1.82,  off: new THREE.Vector3(0.12, 0.34, 0) },
-      { label: 'City & Coastline (15 km)',      exp: 1.18,   off: new THREE.Vector3(0, 0.25, 0) },
-      { label: 'ISS Cloud Horizon (400 km)',    exp: 2.60,   off: new THREE.Vector3(0.65, 0.16, 0) },
-      { label: 'Earth (12,756 km)',             exp: 4.106,  off: new THREE.Vector3(0, 0.58, 0) },
-      { label: 'Moon Orbit (384,400 km)',       exp: 5.886,  off: new THREE.Vector3(1.0, 0.14, 0) },
-      { label: 'The Sun (1.39M km)',            exp: 6.144,  off: new THREE.Vector3(-0.75, 0.72, 0) },
-      { label: 'Mercury · Venus · Earth · Mars',exp: 8.48,   off: new THREE.Vector3(0.85, 0.16, 0) },
-      { label: 'Jupiter · Saturn · Neptune',    exp: 9.954,  off: new THREE.Vector3(0.95, 0.18, 0) },
-      { label: 'Voyager 1 (165 AU)',            exp: 10.69,  off: new THREE.Vector3(0.84, 0.34, -0.48) },
-      { label: 'Oort Cloud (1.2 ly)',           exp: 13.05,  off: new THREE.Vector3(0.85, 0.35, 0) },
-      { label: 'Alpha / Proxima Cen (4.2 ly)',  exp: 14.25,  off: new THREE.Vector3(0.34, -0.04, 0.22) },
-      { label: 'Sirius (8.6 ly)',               exp: 14.25,  off: new THREE.Vector3(-0.66, -0.10, -0.34) },
-      { label: 'You Are Here (Orion Arm)',      exp: 17.98,  off: new THREE.Vector3(0.52, 0.12, 0.0) },
-      { label: 'Milky Way (100,000 ly)',        exp: 17.98,  off: new THREE.Vector3(-0.72, 0.26, 0) },
-      { label: 'Andromeda M31 (2.54M ly)',      exp: 19.68,  off: new THREE.Vector3(0.76, 0.26, -0.38) },
-      { label: 'Great Attractor · Laniakea',    exp: 21.72,  off: new THREE.Vector3(0.18, 0.25, -0.12) },
-      { label: 'Observable Universe (93B ly)',  exp: 23.944, off: new THREE.Vector3(0, 0.92, 0) }
+      { label:'Voyager 1', exp:10.69, off:new THREE.Vector3(.84,.34,-.48) },
+      { label:'Proxima Centauri', exp:14.25, off:new THREE.Vector3(.34,-.04,.22) },
+      { label:'Sirius', exp:14.25, off:new THREE.Vector3(-.66,-.10,-.34) },
+      { label:'Our Sun', exp:17.98, off:new THREE.Vector3(.52,.12,0) },
+      { label:'Andromeda', exp:19.68, off:new THREE.Vector3(.76,.26,-.38) },
+      { label:'Great Attractor', exp:21.72, off:new THREE.Vector3(.18,.25,-.12) }
     ];
-
     this.pinTags = pins.map((p) => {
       const el = document.createElement('div');
       el.className = 'float-tag cosmic-pin';
       el.textContent = p.label;
       this.labelsEl.appendChild(el);
-      return { ...p, el };
+      return { ...p, el, tier:this.tiers.find(t => t.exp === p.exp) };
     });
   }
 
-  computeAutoStep(currentExp, dt) {
-    let minDist = Infinity;
-    for (const lm of COSMIC_LANDMARKS) {
-      const d = Math.abs(lm.exp - currentExp);
-      if (d < minDist) minDist = d;
+  // Pause on each exact landmark. Bound each transition by its destination
+  // so even the closely spaced lunar and solar stops get a full reading time.
+  advance(state, dt) {
+    const exp = state.targetCosmicExp;
+    const current = COSMIC_LANDMARKS.find(lm => lm.exp === exp);
+    if (this.lastTarget !== exp) this.hold = current ? 4.6 : 0;
+    const step = dt * state.cosmicSpeed;
+    if (this.hold > 0) this.hold -= step;
+    else {
+      const next = COSMIC_LANDMARKS.find(lm => lm.exp > exp);
+      if (!next) { state.cosmicAuto = false; return; }
+      const before = COSMIC_LANDMARKS[COSMIC_LANDMARKS.indexOf(next) - 1];
+      const rate = (next.exp - before.exp) / 2.45;
+      state.targetCosmicExp = Math.min(next.exp, exp + step * rate);
+      if (state.targetCosmicExp === next.exp) this.hold = 4.6;
     }
-    const speed = 0.24 + 0.64 * smoothstep(0.06, 0.55, minDist);
-    return dt * speed;
+    this.lastTarget = state.targetCosmicExp;
   }
 
   getNearestLandmark(exp) {
@@ -667,39 +731,50 @@ export class CosmicScaleController {
 
   update(state, camera, dt, now, portraitPad, uiHidden) {
     const prevExp = state.cosmicExp;
-    if (state.cosmicAuto) {
-      state.targetCosmicExp = Math.min(23.96, state.targetCosmicExp + this.computeAutoStep(state.targetCosmicExp, dt));
-      if (state.targetCosmicExp >= 23.95) state.cosmicAuto = false;
-    }
-    state.cosmicExp += (state.targetCosmicExp - state.cosmicExp) * Math.min(1, dt * 6.5);
+    if (state.cosmicAuto) this.advance(state, dt);
+
+    state.cosmicExp += (state.targetCosmicExp - state.cosmicExp) * (1 - Math.exp(-8 * dt));
+    if (Math.abs(state.targetCosmicExp - state.cosmicExp) < .0001) state.cosmicExp = state.targetCosmicExp;
     const zoomVel = Math.abs(state.cosmicExp - prevExp) / Math.max(0.001, dt);
 
     const nearest = this.getNearestLandmark(state.cosmicExp);
 
     // Smooth choreographed camera elevation & gentle continuous crane rotation
     if (state.cosmicAuto) {
-      state.cosmicYaw += dt * 0.16;
+      if (this.motion) state.cosmicYaw += dt * 0.075;
       state.cosmicPitch += (nearest.pitch - state.cosmicPitch) * Math.min(1, dt * 1.5);
     }
 
+    // Neighboring landmarks can be 0.26 to 3 decades apart. Interpolate
+    // each pair in log space and compress the visual zoom between dioramas.
+    this.sun.uniforms.uTime.value = now * .001;
+    const upper = Math.max(1, this.tiers.findIndex(t => t.exp >= state.cosmicExp));
+    const left = this.tiers[upper - 1], right = this.tiers[upper];
+    const phase = (state.cosmicExp - left.exp) / (right.exp - left.exp);
+    const blend = smoothstep(.18, .82, phase);
     for (const tier of this.tiers) {
-      const diff = tier.exp - state.cosmicExp;
-      const alpha = tierAlpha(diff, tier.minD, tier.fadeInEnd, tier.fadeOutStart, tier.maxD);
+      const alpha = tier === left ? 1 - blend : tier === right ? blend : 0;
       setGroupOpacity(tier.obj, alpha);
-      if (tier.obj.visible) {
-        const sc = Math.pow(10, diff) * 16.5;
-        tier.obj.scale.setScalar(Math.max(0.0005, Math.min(4500, sc)));
-        if (tier.spin) tier.obj.rotation.y += tier.spin * dt;
-        if (tier.onUpdate) tier.onUpdate(now, dt);
+      if (!tier.obj.visible) continue;
+      const scale = 12.8 * Math.pow(2.8, tier === left ? -phase : 1 - phase);
+      tier.obj.scale.setScalar(scale * (tier.exp === 4.106 ? 1.85 : 1));
+      for (const [material, size] of tier.points) {
+        material.size = Math.max(.12, size * scale * .8);
       }
+      if (tier.spin && this.motion) tier.obj.rotation.y += tier.spin * dt;
+      if (tier.onUpdate) tier.onUpdate(now, dt);
     }
 
     this.streaks.rotation.y += dt * (0.04 + zoomVel * 0.24);
     const streakCycle = ((state.cosmicExp * 0.85) % 1 + 1) % 1;
     this.streaks.scale.setScalar(1.35 - streakCycle * 0.55);
-    this.streakMat.opacity = Math.min(0.45, 0.10 + zoomVel * 0.20);
+    this.streakMat.opacity = this.motion ? Math.min(0.36, zoomVel * 0.22) : 0;
 
-    const cd = 40 * Math.min(1.5, portraitPad);
+    const cd = 43 * portraitPad;
+    const narrow = innerWidth <= 950 && !(innerHeight <= 520 && innerWidth > innerHeight);
+    const dx = narrow || uiHidden ? 0 : -.13;
+    const dy = uiHidden ? 0 : narrow ? Math.min(.12, 74 / innerHeight) : .045;
+    camera.setViewOffset(innerWidth, innerHeight, dx * innerWidth, dy * innerHeight, innerWidth, innerHeight);
     camera.position.set(
       Math.cos(state.cosmicPitch) * Math.sin(state.cosmicYaw) * cd,
       Math.sin(state.cosmicPitch) * cd,
@@ -707,21 +782,19 @@ export class CosmicScaleController {
     );
     camera.lookAt(0, 0, 0);
 
+    camera.updateMatrixWorld();
+    const labels = [];
     for (const pt of this.pinTags) {
-      const df = pt.exp - state.cosmicExp;
-      const a = tierAlpha(df, -1.25, -0.45, 0.55, 1.15);
-      if (!uiHidden && a > 0.08) {
-        const sc = Math.pow(10, df) * 16.5;
-        const wp = pt.off.clone().multiplyScalar(sc);
-        const pr = wp.project(camera);
-        if (pr.z < 1 && pr.x > -0.92 && pr.x < 0.92 && pr.y > -0.78 && pr.y < 0.82) {
-          pt.el.style.left = ((pr.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-          pt.el.style.top = ((-pr.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-          pt.el.style.opacity = String(a.toFixed(2));
-          continue;
-        }
-      }
       pt.el.style.opacity = '0';
+      if (uiHidden || nearest.exp !== pt.exp || !pt.tier.obj.visible) continue;
+      const pr = pt.tier.obj.localToWorld(pt.off.clone()).project(camera);
+      const x = (pr.x + 1) * innerWidth / 2, y = (1 - pr.y) * innerHeight / 2;
+      if (x < 62 || x > innerWidth - 62 || y < 135 || y > innerHeight - (narrow ? 285 : 155)) continue;
+      if (labels.some(l => Math.abs(l.x-x) < 125 && Math.abs(l.y-y) < 28)) continue;
+      labels.push({x,y});
+      pt.el.style.left = x + 'px';
+      pt.el.style.top = y + 'px';
+      pt.el.style.opacity = '1';
     }
 
     return {

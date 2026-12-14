@@ -112,164 +112,75 @@ button {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.56);
 }
 
-/* ---- Translucent Smoked-Titanium Canopy Shutters ---- */
-.shutter-panel {
-  position: fixed;
-  left: 0;
-  right: 0;
-  height: 50.2%;
-  z-index: 40;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(3, 6, 12, 0.94) 0%, rgba(7, 12, 22, 0.84) 72%, rgba(14, 22, 36, 0.76) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-color: rgba(227, 181, 103, 0.34);
-  transition: transform 1.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
-}
-#shutter-top { top: 0; border-bottom: 1px solid rgba(227, 181, 103, 0.34); transform: translateY(0%); }
-#shutter-bot {
-  bottom: 0;
-  border-top: 1px solid rgba(227, 181, 103, 0.34);
-  background: linear-gradient(0deg, rgba(3, 6, 12, 0.94) 0%, rgba(7, 12, 22, 0.84) 72%, rgba(14, 22, 36, 0.76) 100%);
-  transform: translateY(0%);
-}
-.shutters-open #shutter-top { transform: translateY(-104%); }
-.shutters-open #shutter-bot { transform: translateY(104%); }
-
+/* Launch deck */
 #shutter-hud {
-  position: fixed;
-  inset: 0;
-  z-index: 41;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  position: fixed; inset: 0; z-index: 41; overflow: auto;
+  display: flex; flex-direction: column;
+  padding: max(4vh, env(safe-area-inset-top)) 7vw max(6vh, env(safe-area-inset-bottom));
+  background: linear-gradient(90deg, #02060fbd, transparent 67%), linear-gradient(0deg,#020611e8,transparent 32%);
+  transition: opacity .4s, visibility .4s;
 }
-.shutters-open #shutter-hud {
-  opacity: 0;
-  transform: scale(0.97);
-  pointer-events: none;
+.shutters-open #shutter-hud { visibility: hidden; opacity: 0; pointer-events: none; }
+body:has(#shutter-wrap:not(.shutters-open)) :is(#top-bar,#bottom-wrap,#story-card,#callout-toast) {visibility: hidden;}
+#load-status { position: fixed; z-index: 42; top: 10vh; right: 7vw; max-width: 80vw; font: 12px var(--mono); background: #081221; color: var(--ivory); padding: 12px; border-radius: 12px }
+.launch-nav, .signature, .launch-actions, .shutter-voyages button { display: flex; align-items: center; }
+.launch-nav { gap: 26px; font-size: 14px; text-shadow: 0 1px 6px #000; }
+.launch-nav button { font-size: inherit; }
+.signature { gap: 14px; margin-right: auto; text-transform: uppercase; letter-spacing: .26em; font-weight: 600; font-size: 12px; }
+.insignia { display: inline-block; width: 24px; height: 24px; border-radius: 50%; border: 1.4px solid var(--ivory); position: relative; transform: rotate(-32deg); }
+.insignia::before {content:""; position:absolute; inset: 6px -8px; border-radius: 50%; border: 1.5px solid var(--brass); }
+.insignia::after {content:""; position:absolute; top: 5px; right:-6px; width:5px; height:5px; background:var(--brass); border-radius:50%;}
+.intro { margin: auto 0; padding: 42px 0; }
+.shutter-kicker { font: 500 11px var(--mono); color: var(--brass); text-transform: uppercase; letter-spacing: .2em; }
+.shutter-title { font: 400 clamp(82px,min(12vw,21vh),190px)/1 var(--serif); letter-spacing: -.055em; margin: 8px 0 18px -.05em; }
+.shutter-title span {color: var(--brass);}
+.shutter-desc { margin: 0; font-size: clamp(16px,1.4vw,22px); line-height:1.5; color:#d2dbe9; max-width: min(24em,42vw); text-wrap: balance; }
+.launch-actions { margin-top: 32px; gap: 24px; }
+.launch-actions button { font-size: 15px; font-weight: 500; min-height: 48px; }
+.launch-actions span { margin-left: 9px; }
+.btn-primary-ivory { background: var(--ivory); color: #060b14; border-radius: 50px; padding: 0 24px; }
+.btn-primary-ivory:hover {background:var(--brass);}
+#btn-open-shutters:hover,.launch-nav :is(a,button):hover {color: var(--brass);}
+.voyages .shutter-kicker {color:var(--ivory-70);font-size:10px;}
+.shutter-voyages {display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;border-top:1px solid #fff3;}
+.shutter-voyages button { gap:20px; padding:24px 12px 6px; text-align:left; }
+.shutter-voyages strong {display:block;font-weight:500;font-size:clamp(16px,1.4vw,24px);}
+.shutter-voyages small {display:block;margin-top:3px;font-size:13px;color:var(--ivory-70);}
+.orb { position:relative; width:clamp(34px,3.6vw,62px);aspect-ratio:1; flex:none;border-radius:50%;background-size:cover;background-position:center; box-shadow:inset -12px -5px 14px #000e,inset 2px 1px 3px #fffa; transition:transform .35s; }
+.shutter-voyages button:hover .orb {transform:scale(1.18);}
+.shutter-voyages button:hover strong {color:var(--brass);}
+.luna {background-image:url(./assets/textures/moon.webp);}
+.rings {background-image:url(./assets/textures/saturn.webp);}
+.rings:after,.abyss:after {content:"";position:absolute;inset:34% -40%;transform:rotate(-25deg);border: 4px solid #eacfa7;border-top-color:transparent;border-radius:50%;box-shadow:0 1px #eacfa7;}
+.abyss {background:black;box-shadow:0 0 2px 1px #fff7d4, 0 0 8px 2px #ff8125,inset 2px 0 6px #fb852d;}
+.abyss:after {inset:44% -28%;transform:rotate(-14deg);border-color:#fff6d9;border-width:2px; box-shadow:0 1px 5px #ff7518;}
+.sol {background-image:url(./assets/textures/sun.webp);box-shadow:inset 0 0 12px #ff7518,0 0 14px #ff842f80;}
+@media(max-width:820px) {
+ .shutter-voyages {grid-template-columns:repeat(2,1fr)}
+ .shutter-voyages button {padding:14px 6px;gap:16px;}
 }
-
-.shutter-card {
-  width: 100%;
-  max-width: 470px;
-  border-radius: 28px;
-  padding: 30px 28px 24px;
-  text-align: center;
+@media(max-width:680px) and (orientation:portrait) {
+ #shutter-hud {padding: max(20px,env(safe-area-inset-top)) 5vw max(16px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#02060f 4%,#02060fc4 49%, transparent 72%);}
+ .launch-nav {gap:14px; font-size:12px;}
+ .signature {font-size:10px;gap:9px;letter-spacing:.13em;}
+ .intro {padding:0 0 3vh;margin:auto 0 1vh;}
+ .shutter-title {font-size:min(21vw,10.5vh);margin:8px 0;}
+ .shutter-desc {font-size:15px;max-width:340px;}
+ .launch-actions {margin-top:18px;gap:15px;}
+ .launch-actions button {font-size:13px;}
+ .btn-primary-ivory {padding:0 16px;}
+ .shutter-kicker {font-size:9px;}
+ .shutter-voyages {margin-top:10px;}
+ .shutter-voyages strong {font-size:14px;}
+ .shutter-voyages small {font-size:11px;}
+ .shutter-voyages button {padding:12px 6px;gap:12px;}
+ .orb {width:28px;}
 }
-.shutter-kicker {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--brass);
-}
-.shutter-title {
-  margin: 8px 0 0;
-  font-family: var(--serif);
-  font-size: clamp(2.65rem, 6vw, 3.6rem);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-}
-.shutter-title span { color: var(--brass); }
-.shutter-desc {
-  margin: 12px auto 0;
-  max-width: 380px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ivory-70);
-}
-.btn-primary-ivory {
-  width: 100%;
-  margin-top: 22px;
-  padding: 13px 22px;
-  border-radius: 999px;
-  background: var(--ivory);
-  color: #050811;
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-.btn-primary-ivory:hover { background: #fff7e2; transform: translateY(-1px); }
-
-.shutter-voyages-label {
-  margin-top: 18px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ivory-45);
-}
-.shutter-voyages {
-  margin-top: 9px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.voyage-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: 13px;
-  border: 1px solid rgba(244, 241, 234, 0.11);
-  background: rgba(255, 255, 255, 0.035);
-  text-align: left;
-  transition: background 0.18s, border-color 0.18s, transform 0.18s;
-}
-.voyage-chip:hover {
-  background: var(--brass-soft);
-  border-color: var(--brass-border);
-  transform: translateY(-1px);
-}
-.voyage-chip .orb {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: 0 0 10px currentColor;
-}
-.voyage-chip strong {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ivory);
-  line-height: 1.15;
-}
-.voyage-chip small {
-  display: block;
-  font-size: 10px;
-  color: var(--ivory-45);
-  margin-top: 2px;
-}
-
-.shutter-links {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 11.5px;
-  color: var(--ivory-70);
-}
-.shutter-links button,
-.shutter-links a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: rgba(244, 241, 234, 0.28);
-  transition: color 0.16s, text-decoration-color 0.16s;
-}
-.shutter-links button:hover,
-.shutter-links a:hover {
-  color: var(--brass);
-  text-decoration-color: var(--brass);
+@media(max-height:670px) {
+ .shutter-voyages button {padding-block:7px;}
+ .intro {padding-block:10px;}
+ .shutter-title {font-size:min(14vh,18vw);}
+ .launch-actions {margin-top:12px;}
 }
 
 /* ---- Callout Toast & Optical Reticle ---- */
@@ -1154,7 +1065,7 @@ input[type="range"].sleek-slider::-moz-range-thumb {
   .bp-strip { grid-template-columns: repeat(2, 1fr); }
   .tonight-hero { grid-template-columns: 1fr; }
   .tonight-list { grid-template-columns: 1fr; }
-  .shutter-voyages { grid-template-columns: 1fr; }
+
   #story-card { bottom: 168px; padding: 7px 12px; }
   #story-kicker { font-size: 8.5px; letter-spacing: 0.12em; }
   #story-text { font-size: 11px; }
@@ -1162,3 +1073,152 @@ input[type="range"].sleek-slider::-moz-range-thumb {
   .stage-jumps { display: none; }
   #bottom-bar { padding: 10px 12px; border-radius: 18px; }
 }
+
+/* Keep the sky clear between the instruments. */
+:focus-visible, input.sleek-slider:focus-visible { outline: 2px solid var(--sapphire); outline-offset: 3px; }
+.launch-nav {position:relative; z-index:1;}
+#shutter-hud:before {content:"";position:fixed;inset:0 0 auto;height:16vh;background:linear-gradient(#010510b3,transparent);pointer-events:none;}
+#home {pointer-events:auto;width:42px;height:42px;display:grid;place-items:center;}
+#top-bar {flex-wrap:nowrap;top:max(14px,env(safe-area-inset-top));}
+.telemetry-capsule {margin-right:auto;min-width:0;border-radius:16px;}
+.header-actions {overflow:visible;}
+#flight-actions {display:flex;gap:5px;}
+#flight-actions:not(:has(button:not(.hidden))) {display:none;}
+#bottom-wrap {bottom:max(14px,env(safe-area-inset-bottom));}
+#bottom-wrap.ui-hidden *, #top-bar.ui-hidden * {pointer-events:none!important}
+#story-card {width:max-content;bottom:calc(var(--dock-height,150px) + max(24px,env(safe-area-inset-bottom) + 10px));}
+#story-card.ui-hidden {opacity:0}
+#facts-card {bottom:calc(var(--dock-height,150px) + max(24px,env(safe-area-inset-bottom) + 10px));max-height:55dvh;overflow:auto;}
+#controls-popover {top:max(76px,env(safe-area-inset-top) + 64px);max-height:calc(100dvh - 150px);overflow:auto;}
+#controls-popover a {width:100%;margin:0 0 14px;}
+#controls-popover .toggle-tile {min-height:38px;}
+#callout-toast {top:max(77px,env(safe-area-inset-top) + 62px);}
+.hop-btn {width:32px;height:32px;font-size:21px;}
+.hop-btn:disabled {opacity:.32;cursor:default;}
+.mini-pill, .qw-pill {min-height:30px;}
+#bottom-bar .dock-row {gap:8px;}
+#bottom-bar .sleek-slider {min-width:0; height:24px; background:linear-gradient(#d5deea66,#d5deea66) center / 100% 3px no-repeat; margin:0;}
+.stage-jump {font-size:11px;color:var(--ivory-70);}
+#bottom-bar .stage-jumps {margin:0}
+#scale-story {position:fixed;left:5vw;top:44%;transform:translateY(-50%);width:min(31vw,410px);pointer-events:none;text-shadow:0 2px 12px #02040a;}
+#scale-story button {pointer-events:auto;}
+#scale-story.ui-hidden {visibility:hidden;}
+#cosmic-landmark-name {font-size:clamp(40px,4.2vw,80px);letter-spacing:-.032em;line-height:.98;margin:18px 0;}
+#cosmic-landmark-note {font-size:clamp(15px,1.17vw,19px);line-height:1.55;color:#d0d7e2;margin:0 0 20px;max-width:35ch;}
+#cosmic-exp-label, #cosmic-landmark-meta {font-size:12px;}
+#cosmic-landmark-meta {color:var(--ivory-70);}
+#scale-speed {min-width:46px;border-color:var(--glass-border);padding:3px 6px;}
+#btn-cosmic-auto {min-width:77px;min-height:34px;padding-inline:10px;}
+#cosmic-rail {border-top:1px solid var(--glass-border);padding:8px 0 0;}
+#cosmic-rail button {flex:none;}
+#chapter {letter-spacing:.13em;}
+.landed :is(.slider-col,.clock-col,.dock-row-sub) {display:none;}
+.landed #bottom-bar {width:auto;}
+#btn-play {min-height:34px;}
+#orrery-labels [hidden] {display:none;}
+body[data-mode="scale"] #bottom-bar {max-width:960px;}
+@media(max-width:1100px) {
+ #top-bar {display:grid;grid-template-columns:42px 1fr;gap:5px;}
+ .telemetry-capsule {width:100%;max-width:100%;}
+ .header-actions {grid-column:1/-1; width:100%;}
+ #btn-controls-menu {margin-left:auto;}
+ #callout-toast, #controls-popover {top:max(113px,env(safe-area-inset-top) + 98px);}
+}
+@media(max-width:950px) {
+ #scale-story {left:18px;right:18px;top:auto;bottom:calc(var(--dock-height,145px) + max(27px,env(safe-area-inset-bottom) + 13px));width:auto;transform:none;text-align:center;background:linear-gradient(transparent,#02040ad1 50%);border-radius:16px;}
+ #cosmic-landmark-name {font-size:clamp(28px,6.5vw,38px);margin:6px 0;}
+ #cosmic-landmark-note {font-size:14px;max-width:52ch;line-height:1.4;margin:0 auto 10px;}
+ #chapter {font-size:10px;}
+}
+@media(max-width:700px) {
+ #btn-controls-menu span {display:none;}
+ #btn-controls-menu {font-size:17px;padding:0;width:36px;}
+ #flight-actions {position:absolute;top:calc(100% + 6px);right:0;}
+ #flight-actions button {background:#051c1be8;min-height:34px;}
+ #flight-actions button.is-active {background:var(--emerald);}
+ #top-bar:has(#flight-actions button:not(.hidden)) ~ #controls-popover {top:max(112px,env(safe-area-inset-top) + 96px);}
+ body[data-mode="flight"] #callout-toast {top:max(150px,env(safe-area-inset-top) + 137px);}
+ .mode-group {flex:1;display:grid;grid-template-columns:auto auto auto;min-width:0;}
+ .mode-btn {font-size:11px;padding:7px 4px;}
+ #btn-destinations {padding:0 9px;}
+ #scale-pill {font-size:8px;}
+ .telemetry-capsule {padding-inline:9px;}
+ #bottom-wrap {left:8px;right:8px;}
+ #bottom-bar {padding:9px 10px;}
+ #bottom-bar .dock-row {gap:5px;}
+ #cosmic-rail {margin-top:6px;padding-top:6px;}
+ #cosmic-landmark-meta,#cosmic-exp-label {font-size:10.5px;}
+ .cosmic-telemetry-row {margin-bottom:5px;gap:4px;}
+ #slider-cosmic {flex:1;}
+ #btn-play {padding-inline:12px;}
+ .slider-col {min-width:50px;}
+ .dock-row-sub {gap:4px;margin-top:4px;padding-top:5px;}
+ .mini-pill {font-size:11px;padding:4px 7px;}
+ .slider-group {width:100%;justify-content:space-between;}
+ #story-text {font-size:12px;}
+ #facts-card {max-height:42dvh;}
+ .modal-head {padding:14px;flex-wrap:wrap;gap:10px;}
+ .modal-title {font-size:24px;}
+ .modal-filter-row {padding:10px 12px;gap:8px;}
+ .bp-strip {padding:10px;}
+ #destinations-grid {padding:8px 12px 16px;}
+ .modal-sheet {max-height:92dvh;}
+ .bp-cell {padding:6px;}
+ .bp-cell .val {font-size:11px;}
+}
+@media (max-width:360px) {
+ #btn-destinations {display:none;}
+ .mini-pill {padding:3px 5px;}
+ .mode-btn {font-size:10.5px;}
+ .launch-nav {gap:9px;}
+ .shutter-voyages small {font-size:10px;}
+}
+@media(max-height:720px) and (max-width:950px) {
+ #scale-story #cosmic-landmark-note {font-size:12px;margin-bottom:5px;}
+ #scale-story #cosmic-landmark-name {font-size:26px;}
+ #story-text {line-height:1.25;}
+ #callout-toast {display:none;}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ #top-bar {display:flex;top:5px;}
+ .telemetry-capsule,#story-card,.bp-strip {display:none;}
+ .header-actions {width:auto;}
+ #flight-actions {position:static;}
+ #top-bar .mode-group {flex:none;}
+ #bottom-wrap {bottom:5px;}
+ #bottom-bar {padding:4px 10px;}
+ #scale-story {left:3vw;top:46%;bottom:auto;width:32vw;text-align:left;transform:translateY(-50%);}
+ #cosmic-rail {margin-top:1px;padding-top:2px;}
+ #controls-popover {top:54px!important;max-height:calc(100dvh - 65px);}
+ .modal-sheet {max-height:96dvh;overflow:auto;}
+ #destinations-grid,.tonight-body {overflow:visible;}
+ #shutter-hud {padding:14px 4vw;}
+ .shutter-voyages {grid-template-columns:repeat(4,1fr);}
+ .shutter-voyages small {display:none;}
+ .shutter-voyages strong {font-size:12px;}
+ .shutter-desc {font-size:13px;}
+ .launch-actions button {font-size:12px;min-height:37px;}
+ .shutter-title {margin:0 0 7px;}
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after {transition:none!important;scroll-behavior:auto!important;}
+}
+
+.landed #btn-land-surface {display:none;}
+.landed #quick-worlds-bar {display:none;}
+body:not(.landed) :is(#look-horizon,#look-sky) {display:none;}
+#orbit-date {color-scheme:dark;background:none; color:var(--brass); font-size:11px; border:0; width:114px; height:32px;}
+#gl-viewport:focus {outline:none;}
+@media(max-width:700px) {
+ #solar-controls .pill-strip {gap:2px;}
+ #solar-controls .mini-pill {padding-inline:5px;}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ #top-bar {gap:0;}
+ #flight-actions {position:absolute;right:0;top:calc(100% + 2px);}
+ #controls-popover {top:52px!important;}
+ #top-bar .header-actions {width:calc(100% - 48px);}
+ #scale-story #cosmic-landmark-name {font-size:22px;}
+}
+
+@media (min-width:951px) and (max-height:680px) { #scale-story {top:41%;} #cosmic-landmark-name {font-size:35px;} }

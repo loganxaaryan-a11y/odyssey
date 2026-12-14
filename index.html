@@ -2,13 +2,13 @@
 <html lang="en" data-night="off">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Odyssey — 1:1 Earth–Moon, Solar System Observatory &amp; Cosmic Scale</title>
-  <meta name="description" content="Explore true 1:1 Earth–Moon orbital transit, a live J2000 Solar System observatory, a raymarched Sagittarius A* black hole, and a continuous 16-tier Powers-of-10 voyage across the Observable Universe." />
+  <meta name="description" content="Explore true 1:1 Earth–Moon orbital transit, a live J2000 Solar System observatory, a raymarched Sagittarius A* black hole, and a continuous 20-stop Powers-of-10 voyage across the Observable Universe." />
   <link rel="canonical" href="https://loganxaaryan-a11y.github.io/odyssey/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2304070e'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23e3b567' stroke-width='2.4'/%3E%3Cpath d='M32 16 A16 16 0 0 1 32 48 A11 16 0 0 0 32 16 Z' fill='%237ec4ff'/%3E%3Ccircle cx='49' cy='17' r='3' fill='%23f4f1ea'/%3E%3C/svg%3E" />
   <meta property="og:title" content="Odyssey — Space Explorer &amp; Observatory" />
-  <meta property="og:description" content="1:1 Earth–Moon transit, live J2000 Solar System observatory, raymarched Sagittarius A* black hole, and 16-tier Powers-of-10 Cosmic Scale." />
+  <meta property="og:description" content="1:1 Earth–Moon transit, live J2000 Solar System observatory, raymarched Sagittarius A* black hole, and 20-stop Powers-of-10 Cosmic Scale." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#02040a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,52 +50,42 @@
     </svg>
   </div>
 
-  <!-- Translucent Smoked-Titanium Canopy Launch Shutters -->
-  <div id="shutter-wrap">
-    <div id="shutter-top" class="shutter-panel"></div>
-    <div id="shutter-bot" class="shutter-panel"></div>
+  <main id="shutter-wrap">
     <div id="shutter-hud">
-      <div class="glass shutter-card">
-        <div class="shutter-kicker">Odyssey Observatory · True 1:1 Scale</div>
+      <nav class="launch-nav" aria-label="Observatory">
+        <div class="signature"><span class="insignia"></span> Odyssey</div>
+        <button type="button" id="btn-enter-tonight">Tonight’s sky</button>
+        <a href="https://telescope-live.vercel.app/telescope/index.html" target="_blank" rel="noopener noreferrer">Telescope Live →</a>
+      </nav>
+      <section class="intro">
+        <div class="shutter-kicker">Interactive space observatory</div>
         <h1 class="shutter-title">Odyssey<span>.</span></h1>
-        <p class="shutter-desc">
-          True 1:1 Earth–Moon transit, playable 3D surface landings on Moon, Mars, Europa &amp; Titan, a raymarched Sagittarius A* black hole, and a 20-tier Powers-of-10 voyage from ants in the grass to the edge of the Observable Universe.
-        </p>
-
-        <button type="button" id="btn-open-shutters" class="btn-primary-ivory">
-          Open Canopy Shutters
-        </button>
-
-        <div class="shutter-voyages-label">Or Launch a Signature Voyage</div>
+        <p class="shutter-desc">Follow a trail of ants to the edge of the observable universe in twenty changes of scale.</p>
+        <div class="launch-actions">
+          <button type="button" class="voyage-chip btn-primary-ivory" data-launch-mode="scale">Start Cosmic Zoom <span aria-hidden="true">›</span></button>
+          <button type="button" id="btn-open-shutters">Explore freely <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <section class="voyages" aria-label="More journeys">
+        <div class="shutter-kicker">More journeys</div>
         <div class="shutter-voyages">
           <button type="button" class="voyage-chip" data-launch="moon">
-            <span class="orb" style="color:#d9d8d2;background:#d9d8d2;"></span>
-            <span><strong>Apollo 8 · Moon 1:1</strong><small>Earthrise &amp; Lunar Landing</small></span>
+            <span class="orb luna"></span><span><strong>Earthrise</strong><small>Fly to the Moon</small></span>
           </button>
           <button type="button" class="voyage-chip" data-launch="saturn">
-            <span class="orb" style="color:#e9d8a6;background:#e9d8a6;"></span>
-            <span><strong>Saturn &amp; Titan</strong><small>Ring skim &amp; methane shore</small></span>
+            <span class="orb rings"></span><span><strong>Saturn</strong><small>Land on Titan</small></span>
           </button>
           <button type="button" class="voyage-chip" data-launch="sgra">
-            <span class="orb" style="color:#ff9f1c;background:#ff9f1c;"></span>
-            <span><strong>Sagittarius A*</strong><small>Raymarched black hole</small></span>
+            <span class="orb abyss"></span><span><strong>Sagittarius A*</strong><small>Orbit a black hole</small></span>
           </button>
-          <button type="button" class="voyage-chip" data-launch-mode="scale">
-            <span class="orb" style="color:#84cc16;background:#84cc16;"></span>
-            <span><strong>Powers of 10</strong><small>Ants (30 cm) → Universe</small></span>
+          <button type="button" id="btn-enter-solar">
+            <span class="orb sol"></span><span><strong>Solar System</strong><small>Explore the orbits</small></span>
           </button>
         </div>
-
-        <div class="shutter-links">
-          <button type="button" id="btn-enter-solar">Solar System Observatory</button>
-          <span aria-hidden="true">·</span>
-          <button type="button" id="btn-enter-tonight">Tonight’s Real Sky</button>
-          <span aria-hidden="true">·</span>
-          <a href="https://telescope-live.vercel.app/telescope/index.html" target="_blank" rel="noopener noreferrer">Telescope Live ↗</a>
-        </div>
-      </div>
+      </section>
     </div>
-  </div>
+    <div id="load-status" role="status">Preparing the observatory…</div>
+  </main>
 
   <!-- Mission Callout Toast -->
   <div id="callout-toast" class="glass tab-nums"></div>
@@ -113,7 +103,8 @@
   </div>
 
   <!-- Sleek Single-Row Observatory Top Bar -->
-  <header id="top-bar" class="ui-fade">
+  <header id="top-bar" class="ui-fade" inert>
+    <button type="button" id="home" aria-label="Odyssey home" title="Odyssey home"><span class="insignia"></span></button>
     <div class="glass telemetry-capsule">
       <span class="status-dot"></span>
       <div class="telemetry-text">
@@ -127,7 +118,7 @@
 
     <div class="header-actions no-scrollbar">
       <div class="glass mode-group" role="group" aria-label="Observatory mode">
-        <button type="button" id="mode-flight" class="mode-btn is-active">Flight &amp; Warp</button>
+        <button type="button" id="mode-flight" class="mode-btn is-active">Flight</button>
         <button type="button" id="mode-solar" class="mode-btn">Solar System</button>
         <button type="button" id="mode-scale" class="mode-btn">Cosmic Zoom</button>
       </div>
@@ -136,6 +127,7 @@
         17 Worlds
       </button>
 
+      <div id="flight-actions">
       <button type="button" id="btn-land-surface" class="hidden glass ctrl-pill ctrl-pill-special">
         Land on Surface ↓
       </button>
@@ -144,25 +136,23 @@
         Special View
       </button>
 
-      <a href="https://telescope-live.vercel.app/telescope/index.html" target="_blank" rel="noopener noreferrer" class="ctrl-pill ctrl-pill-live" title="Open Telescope Live real NASA lunar &amp; sky viewer">
-        Telescope Live ↗
-      </a>
-
-      <button type="button" id="btn-controls-menu" class="glass ctrl-pill" aria-expanded="false" aria-controls="controls-popover">
-        Controls ▾
+      </div>
+      <button type="button" id="btn-controls-menu" class="glass ctrl-pill" aria-label="Controls" aria-expanded="false" aria-controls="controls-popover">
+        <span>Controls</span> ☰
       </button>
     </div>
   </header>
 
   <!-- Observatory Controls Popover -->
   <div id="controls-popover" class="hidden glass" role="region" aria-label="Observatory controls">
-    <div class="ctrl-section-label">Camera Angle</div>
+    <div id="camera-section"><div class="ctrl-section-label">Camera Angle</div>
     <div class="cam-grid">
       <button type="button" data-cam="director" class="cam-dir-btn is-active">Director</button>
       <button type="button" data-cam="forward" class="cam-dir-btn">Forward</button>
       <button type="button" data-cam="rear" class="cam-dir-btn">Look Back</button>
     </div>
 
+    </div>
     <div class="ctrl-section-label">Optics &amp; Cabin</div>
     <div class="toggle-grid">
       <button type="button" id="btn-bloom" class="toggle-tile is-on">HDR Bloom: On</button>
@@ -171,6 +161,10 @@
       <button type="button" id="btn-tonight" class="toggle-tile">Tonight’s Sky</button>
       <button type="button" id="btn-redlight" class="toggle-tile span-2" title="Preserve dark-adapted vision (Press R)">Red-Light Night Mode: Off (R)</button>
     </div>
+
+      <a href="https://telescope-live.vercel.app/telescope/index.html" target="_blank" rel="noopener noreferrer" class="ctrl-pill ctrl-pill-live" title="Open Telescope Live real NASA lunar &amp; sky viewer">
+        Telescope Live →
+      </a>
 
     <div class="ctrl-section-label">Reference &amp; Display</div>
     <div class="toggle-grid">
@@ -186,6 +180,13 @@
     <div id="story-kicker">LOW EARTH ORBIT · 400 KM</div>
     <p id="story-text">Glowing cities trace the night hemisphere beneath a thin sapphire Rayleigh limb.</p>
   </div>
+
+  <section id="scale-story" class="hidden">
+    <div id="chapter" class="shutter-kicker"></div>
+    <h2 id="cosmic-landmark-name" aria-live="polite"></h2>
+    <p id="cosmic-landmark-note"></p>
+    <button type="button" id="related-world" class="ctrl-pill ctrl-pill-brass"></button>
+  </section>
 
   <!-- Floating Boarding Pass / Ephemeris Card -->
   <aside id="facts-card" class="hidden glass">
@@ -204,7 +205,7 @@
   </aside>
 
   <!-- Bottom Control Stack: Quick Journey Rail + Mode Dock -->
-  <div id="bottom-wrap" class="ui-fade">
+  <div id="bottom-wrap" class="ui-fade" inert>
     <!-- Quick One-Tap Planet Journey Rail (Visible in Flight Mode) -->
     <nav id="quick-worlds-bar" class="glass" aria-label="Quick destination selector">
       <button type="button" id="btn-prev-world" class="hop-btn" title="Previous world" aria-label="Previous world">‹</button>
@@ -217,6 +218,8 @@
       <div id="flight-controls">
         <div class="dock-row">
           <button type="button" id="btn-play" class="btn-play-pill">Begin Transit</button>
+          <button type="button" id="look-horizon" class="mini-pill">Horizon</button>
+          <button type="button" id="look-sky" class="mini-pill is-active">Find Earth</button>
           <div class="slider-col">
             <input id="slider-journey" type="range" min="0" max="1000" value="0" class="sleek-slider" aria-label="Journey timeline" />
             <div class="stage-jumps">
@@ -259,14 +262,15 @@
         <div class="pill-strip no-scrollbar" id="solar-planet-pills" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;"></div>
         <div class="dock-row-sub">
           <div class="pill-strip">
-            <span id="orrery-date-label" class="tab-nums" style="font-size:11px;color:var(--brass);margin-right:6px;">Today</span>
-            <button type="button" data-rate="realtime" class="orrery-rate-btn mini-pill is-ivory">Live 1×</button>
-            <button type="button" data-rate="day" class="orrery-rate-btn mini-pill">1 Day/s</button>
-            <button type="button" data-rate="month" class="orrery-rate-btn mini-pill">1 Mo/s</button>
-            <button type="button" data-rate="year" class="orrery-rate-btn mini-pill">1 Yr/s</button>
+            <input type="date" id="orbit-date" class="tab-nums" min="1900-01-01" max="2100-12-31" aria-label="Solar System date in UTC" />
+            <button type="button" data-rate="paused" class="orrery-rate-btn mini-pill">Pause</button>
+            <button type="button" data-rate="realtime" class="orrery-rate-btn mini-pill is-ivory">1×</button>
+            <button type="button" data-rate="day" class="orrery-rate-btn mini-pill">Day/s</button>
+            <button type="button" data-rate="month" class="orrery-rate-btn mini-pill">Mo/s</button>
+            <button type="button" data-rate="year" class="orrery-rate-btn mini-pill">Yr/s</button>
           </div>
           <div class="pill-strip">
-            <button type="button" id="btn-orrery-scale" class="mini-pill is-active">Scale: True AU</button>
+            <button type="button" id="btn-orrery-scale" class="mini-pill is-active">Compact orbits</button>
             <button type="button" id="btn-orrery-today" class="mini-pill">Today</button>
             <button type="button" id="btn-orrery-overview" class="mini-pill">Full System</button>
             <button type="button" id="btn-orrery-tonight" class="mini-pill is-active">Tonight’s Sky</button>
@@ -276,15 +280,16 @@
 
       <!-- MODE 3: 20-Tier Micro-to-Macro Powers-of-10 Cosmic Scale Controls -->
       <div id="scale-controls" class="hidden">
-        <div class="cosmic-telemetry-row">
-          <div id="cosmic-landmark-name">Living Ground (30 cm)</div>
-          <div id="cosmic-landmark-meta" class="tab-nums">30 cm · Standing right on Earth’s surface</div>
+        <div class="cosmic-telemetry-row tab-nums">
+          <span id="cosmic-exp-label"></span>
+          <span id="cosmic-landmark-meta"></span>
         </div>
-        <p id="cosmic-landmark-note">A single quiet patch of Earth — ants tracing sunlit moss and grass blades. Every human story begins on a surface like this.</p>
         <div class="dock-row">
-          <button type="button" id="btn-cosmic-auto" class="btn-play-pill">Play Voyage</button>
-          <input id="slider-cosmic" type="range" min="-3.50" max="23.95" step="0.02" value="-3.50" class="sleek-slider" aria-label="Powers of 10 cosmic scale" />
-          <span id="cosmic-exp-label" class="tab-nums">30 cm</span>
+          <button type="button" id="scale-prev" class="hop-btn" aria-label="Previous stop">‹</button>
+          <button type="button" id="btn-cosmic-auto" class="btn-play-pill">Play</button>
+          <button type="button" id="scale-next" class="hop-btn" aria-label="Next stop">›</button>
+          <input id="slider-cosmic" type="range" min="-3.50" max="23.944" step="0.001" value="-3.50" class="sleek-slider" aria-label="Cosmic scale" />
+          <button type="button" id="scale-speed" class="mini-pill" title="Change voyage speed" aria-label="Voyage speed">1×</button>
         </div>
         <div id="cosmic-rail" class="no-scrollbar"></div>
       </div>
@@ -330,7 +335,7 @@
     <div class="glass modal-sheet narrow">
       <div class="modal-head">
         <div>
-          <div class="shutter-kicker">Live Astronomical Almanac</div>
+          <div class="shutter-kicker">Approximate sky almanac</div>
           <h2 class="modal-title" id="tonight-date-title">Tonight’s Real Sky</h2>
         </div>
         <button type="button" id="btn-close-tonight" class="icon-close" aria-label="Close Tonight's Sky">✕</button>
@@ -345,27 +350,37 @@
           <div class="tonight-stat">
             <label>Saturn Ring Tilt</label>
             <strong id="ts-saturn-tilt" class="tab-nums">—</strong>
-            <small>Live orbital geometry</small>
+            <small>Approximate geometry</small>
           </div>
           <div class="tonight-stat">
-            <label>Jupiter Moons (W→E)</label>
+            <label>Jupiter’s moons</label>
             <strong id="ts-galilean" style="font-size:12.5px;">—</strong>
-            <small>Galilean alignment</small>
+            <small>Illustrative order</small>
           </div>
         </div>
 
-        <div class="ctrl-section-label" style="margin-bottom:-4px;">Naked-Eye Planets Tonight (Live Distances)</div>
+        <div class="ctrl-section-label" style="margin-bottom:-4px;">Planet distances · Visibility depends on your location</div>
         <div id="ts-planets-list" class="tonight-list"></div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <a href="https://telescope-live.vercel.app/telescope/index.html" target="_blank" rel="noopener noreferrer" class="btn-fly-cta" style="background:var(--brass);">
-            Compare with Real Optics in Telescope Live ↗
+            Compare with Real Optics in Telescope Live →
           </a>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module">
+    const status = document.querySelector('#load-status');
+    try {
+      await import('./js/main.js');
+      status.remove();
+    } catch (error) {
+      console.error(error);
+      status.textContent = 'Couldn’t start the 3D view. Check your connection and WebGL settings, then reload.';
+      status.onclick = () => location.reload();
+    }
+  </script>
 </body>
 </html>

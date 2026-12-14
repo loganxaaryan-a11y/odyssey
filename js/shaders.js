@@ -49,7 +49,7 @@ export function createEarthMaterial(textures, sunDir) {
         vec3 V = normalize(cameraPosition - vWorldPos);
         float ndl = dot(N, L);
         float dayFactor = smoothstep(-0.14, 0.18, ndl);
-        float twilight = exp(-pow((ndl + 0.02) / 0.11, 2.0));
+        float twilight = exp(-pow((ndl + 0.02) / 0.048, 2.0));
 
         vec3 dayCol = texture2D(uDayMap, vUv).rgb;
         vec3 dayLin = pow(max(dayCol, vec3(0.0001)), vec3(1.24));
@@ -67,12 +67,12 @@ export function createEarthMaterial(textures, sunDir) {
 
         vec3 H = normalize(L + V);
         float spec = pow(max(0.0, dot(N, H)), 64.0) * oceanMask * smoothstep(0.0, 0.25, ndl) * (1.0 - cloudA * 0.88);
-        litGround += vec3(1.0, 0.92, 0.76) * spec * 0.86 + vec3(0.98, 0.40, 0.10) * twilight * 0.28;
+        litGround += vec3(1.0, 0.92, 0.76) * spec * 0.86 + vec3(0.98, 0.40, 0.10) * twilight * 0.12;
 
         vec3 cloudLit = mix(vec3(0.96, 0.98, 1.0), vec3(1.0, 0.52, 0.22), twilight * 0.80) * (sunDiff * 0.98 + 0.015);
         vec3 surfMix = mix(litGround, cloudLit, clamp(cloudA * 0.88, 0.0, 1.0));
 
-        float nightMask = smoothstep(0.05, -0.18, ndl);
+        float nightMask = 1.0 - smoothstep(-0.18, 0.05, ndl);
         vec3 cities = nightCol * vec3(1.0, 0.78, 0.42) * 2.35 * nightMask * (1.0 - cloudA * 0.45);
 
         float fresnel = pow(1.0 - max(0.0, dot(N, V)), 3.5);
@@ -695,7 +695,7 @@ export function createPostPipeline(width, height, dpr) {
         // Subtle IMAX optical lens vignette
         float dist = length(centered * vec2(1.12, 1.0));
         col *= 1.0 - smoothstep(0.58, 1.12, dist) * 0.20;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(pow(col, vec3(0.56)), 1.0);
       }
     `
   });
@@ -758,6 +758,7 @@ export function createSoftGlowTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba
   return t;
 }
 
+let galaxyGlow;
 export function buildSpiralGalaxy(arms = 4, count = 16000, radius = 1.0, coreHex = 0xfff0c8, armHex = 0x6ea8fe) {
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
@@ -772,7 +773,9 @@ export function buildSpiralGalaxy(arms = 4, count = 16000, radius = 1.0, coreHex
     const armIdx = i % arms;
     const baseAngle = (armIdx / arms) * Math.PI * 2;
     const twist = (r / radius) * 4.4;
-    const spread = (Math.random() - 0.5) * (0.28 + 0.65 * (r / radius));
+    const disk = Math.random() < .36;
+    const spread = disk ? Math.random()*Math.PI*2 :
+      (Math.random() + Math.random() + Math.random() - 1.5) * (.38 + .22*u);
     const ang = baseAngle + twist + spread;
     // Slight galactic bar in the center
     const barBoost = r < radius * 0.22 ? 0.35 : 0.0;
@@ -785,7 +788,7 @@ export function buildSpiralGalaxy(arms = 4, count = 16000, radius = 1.0, coreHex
     const mixT = Math.min(1, r / (radius * 0.72));
     tmp.copy(cCore).lerp(cArm, mixT);
     if (Math.random() < 0.09 && r > radius * 0.25) tmp.lerp(cDust, 0.55);
-    const bright = 0.65 + 0.35 * Math.random();
+    const bright = (disk ? .18 : .52) * (.2 + Math.random() ** 3 * 1.8) * (1.08 - .52*u);
     col[i * 3] = tmp.r * bright;
     col[i * 3 + 1] = tmp.g * bright;
     col[i * 3 + 2] = tmp.b * bright;
@@ -795,7 +798,8 @@ export function buildSpiralGalaxy(arms = 4, count = 16000, radius = 1.0, coreHex
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.PointsMaterial({
-    size: radius * 0.022,
+    size: radius * 0.032,
+    map: galaxyGlow ??= createSoftGlowTexture(),
     sizeAttenuation: true,
     vertexColors: true,
     transparent: true,
@@ -808,7 +812,7 @@ export function buildSpiralGalaxy(arms = 4, count = 16000, radius = 1.0, coreHex
   return pts;
 }
 
-export function buildCosmicWeb(radius = 1.6, nodesCount = 34, ptsCount = 16000) {
+export function buildCosmicWeb(radius = 1.6, nodesCount = 34, ptsCount = 16000, linkRadius = .68) {
   const grp = new THREE.Group();
   const nodes = [];
   for (let i = 0; i < nodesCount; i++) {
@@ -826,7 +830,7 @@ export function buildCosmicWeb(radius = 1.6, nodesCount = 34, ptsCount = 16000) 
   for (let i = 0; i < nodes.length; i++) {
     for (let j = i + 1; j < nodes.length; j++) {
       const d = nodes[i].distanceTo(nodes[j]);
-      if (d < radius * 0.68) edges.push([nodes[i], nodes[j]]);
+      if (d < radius * linkRadius) edges.push([nodes[i], nodes[j]]);
     }
   }
 

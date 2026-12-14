@@ -30,7 +30,7 @@ export class SolarOrreryController {
 
     this._buildBelts();
     this._buildBodies(sunMat);
-    this.rebuildOrbitLines(true);
+    this.rebuildOrbitLines(false);
   }
 
   keplerToPos(b, days, trueAU) {
@@ -152,6 +152,14 @@ export class SolarOrreryController {
         });
       }
 
+      if (spec.aAU > 0) {
+        const beacon = new THREE.Sprite(new THREE.SpriteMaterial({
+          color:spec.col, map:warmGlow, transparent:true, depthWrite:false,
+          blending: THREE.AdditiveBlending
+        }));
+        beacon.name = 'beacon';
+        grp.add(beacon);
+      }
       const tagEl = document.createElement('button');
       tagEl.type = 'button';
       tagEl.className = 'float-tag orrery-tag';
@@ -167,7 +175,7 @@ export class SolarOrreryController {
   }
 
   rebuildOrbitLines(trueAU) {
-    this.orbitLines.forEach((l) => this.group.remove(l));
+    this.orbitLines.forEach(l => { this.group.remove(l); l.geometry.dispose(); l.material.dispose(); });
     this.orbitLines = [];
     this.asteroidBelt.visible = trueAU;
     this.kuiperBelt.visible = trueAU;
@@ -183,7 +191,7 @@ export class SolarOrreryController {
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
         new THREE.LineBasicMaterial({
-          color: b.id === 'earth' ? 0x60b6ff : 0xffffff,
+          color: b.id === 'earth' ? 0x60b6ff : 0xa6c1e0,
           transparent: true,
           opacity: b.id === 'earth' ? 0.36 : 0.14
         })
@@ -212,7 +220,8 @@ export class SolarOrreryController {
   }
 
   update(state, camera, dt, portraitPad, uiHidden) {
-    const rateDaysPerSec = state.orreryRate === 'realtime' ? (1 / 86400)
+    const rateDaysPerSec = state.orreryRate === 'paused' ? 0
+      : state.orreryRate === 'realtime' ? (1 / 86400)
       : state.orreryRate === 'day' ? 1
       : state.orreryRate === 'month' ? 30
       : 365.25;
@@ -221,7 +230,7 @@ export class SolarOrreryController {
     this.bodies.forEach((b) => {
       if (b.aAU > 0) {
         b.group.position.copy(this.keplerToPos(b, state.orrerySimDays, state.orreryTrueAU));
-        b.mesh.rotation.y += (state.orreryRate === 'realtime' ? 0.06 : 0.42) * dt;
+        if (rateDaysPerSec) b.mesh.rotation.y += (state.orreryRate === 'realtime' ? 0.06 : 0.42) * dt;
         if (b.moonChild) {
           const ma = (state.orrerySimDays / 27.321) * Math.PI * 2;
           b.moonChild.position.set(Math.cos(ma) * 7.2, 0.4, Math.sin(ma) * 7.2);
@@ -246,19 +255,31 @@ export class SolarOrreryController {
     );
     camera.lookAt(state.orreryLook);
 
-    this.bodies.forEach((b) => {
+    // Project through this frame's camera, prioritizing the selected world.
+    camera.updateMatrixWorld();
+    for (const body of this.bodies) {
+      const beacon = body.group.getObjectByName('beacon');
+      if (!beacon) continue;
+      beacon.visible = !focused;
+      beacon.scale.setScalar(16 * state.orreryDist / innerHeight);
+    }
+    const placed = [];
+    const order = focused ? [focused, ...this.bodies.filter(b => b !== focused)] : this.bodies;
+    for (const b of order) {
       const pr = b.group.position.clone().add(new THREE.Vector3(0, b.r + 2.4, 0)).project(camera);
-      if (!uiHidden && pr.z < 1 && pr.x > -0.94 && pr.x < 0.94 && pr.y > -0.80 && pr.y < 0.85) {
-        b.tagEl.style.left = ((pr.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-        b.tagEl.style.top = ((-pr.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-        b.tagEl.style.opacity = '1';
-        b.tagEl.style.pointerEvents = 'auto';
-        b.tagEl.classList.toggle('is-focused', b.id === state.orreryFocusId);
-      } else {
-        b.tagEl.style.opacity = '0';
-        b.tagEl.style.pointerEvents = 'none';
-      }
-    });
+      const x = (pr.x + 1) * innerWidth / 2, y = (1 - pr.y) * innerHeight / 2;
+      const visible = !uiHidden && pr.z > -1 && pr.z < 1 &&
+        x > 42 && x < innerWidth - 42 && y > (innerWidth < 960 ? 130 : 80) &&
+        y < innerHeight - (innerWidth < 740 ? 170 : 115) &&
+        !placed.some(other => Math.abs(x-other.x) < 74 && Math.abs(y-other.y) < 29);
+      b.tagEl.hidden = !visible;
+      if (!visible) continue;
+      placed.push({x, y});
+      b.tagEl.style.left = x + 'px';
+      b.tagEl.style.top = y + 'px';
+      b.tagEl.style.pointerEvents = 'auto';
+      b.tagEl.classList.toggle('is-focused', b === focused);
+    }
 
     // Return live formatted simulation date
     const j2000Ms = Date.UTC(2000, 0, 1, 12, 0, 0);

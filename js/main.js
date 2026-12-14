@@ -39,7 +39,11 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
   logarithmicDepthBuffer: true
 });
-const activeDpr = Math.min(window.devicePixelRatio || 1, 2);
+// Keep high-density displays within a manageable HDR render budget.
+function renderRatio() {
+  return Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2400000 / (innerWidth * innerHeight)));
+}
+const activeDpr = renderRatio();
 renderer.setPixelRatio(activeDpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x02040a, 1);
@@ -67,7 +71,7 @@ mwDome.rotation.set(0.45, 0.8, 0.28);
 skyBackdrop.add(mwDome);
 
 (() => {
-  const N = 9000;
+  const N = 14500;
   const pos = new Float32Array(N * 3);
   const col = new Float32Array(N * 3);
   const SPECTRAL = [
@@ -95,7 +99,7 @@ skyBackdrop.add(mwDome);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const starGlow = createSoftGlowTexture('rgba(255,255,255,1)', 'rgba(220,235,255,0.45)', 'rgba(0,0,0,0)');
   const starPts = new THREE.Points(geo, new THREE.PointsMaterial({
-    size: 28,
+    size: 52,
     map: starGlow,
     sizeAttenuation: true,
     vertexColors: true,
@@ -139,7 +143,7 @@ const state = {
   landAlt: 45,
   // Solar Observatory
   orreryRate: 'realtime',
-  orreryTrueAU: true,
+  orreryTrueAU: false,
   orrerySimDays: getLiveDaysSinceJ2000(),
   orreryFocusId: null,
   orreryYaw: 0.65,
@@ -152,10 +156,57 @@ const state = {
   targetCosmicExp: -3.50,
   cosmicYaw: 0.42,
   cosmicPitch: 0.92,
+  cosmicSpeed: 1,
   cosmicAuto: false
 };
 
 const visitedWorlds = new Set(['moon']);
+const firstStop = COSMIC_LANDMARKS[0];
+const lastStop = COSMIC_LANDMARKS.at(-1);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const byId = id => document.getElementById(id);
+const story = byId('scale-story');
+const related = byId('related-world');
+const back = byId('scale-prev'), next = byId('scale-next');
+const chapter = byId('chapter');
+const excursions = {
+  'moon-orbit': 'moon', 'sun-scale': 'sun', 'outer-solar': 'saturn',
+  'nearby-stars': 'proxima', 'orion-cloud': 'orion', 'orion-arm': 'pillars',
+  'milky-way': 'sgra', 'local-group': 'andromeda', virgo: 'cosmicweb',
+  laniakea: 'cosmicweb', universe: 'cosmicweb'
+};
+function seekStop(index) {
+  const lm = COSMIC_LANDMARKS[index];
+  if (!lm) return;
+  cosmicCtrl.lastTarget = null;
+  state.targetCosmicExp = lm.exp;
+  setCosmicAuto(false);
+  state.cosmicPitch = lm.pitch;
+  if (reducedMotion.matches) state.cosmicExp = lm.exp;
+  audio.playUiClick(580);
+}
+function stepStop(direction) {
+  const at = cosmicCtrl.getNearestLandmark(state.targetCosmicExp);
+  seekStop(COSMIC_LANDMARKS.indexOf(at) + direction);
+}
+back.onclick = () => stepStop(-1);
+next.onclick = () => stepStop(1);
+byId('scale-speed').onclick = e => {
+  state.cosmicSpeed = state.cosmicSpeed === 1 ? 2 : state.cosmicSpeed === 2 ? 0.5 : 1;
+  e.currentTarget.textContent = state.cosmicSpeed + '×';
+};
+related.onclick = () => {
+  setCosmicAuto(false);
+  const id = excursions[activeCosmicLmId];
+  if (id) selectDestination(id, true, id !== 'moon');
+  else if (activeCosmicLmId === 'inner-solar' || ['voyager', 'heliosphere', 'oort'].includes(activeCosmicLmId)) setAppMode('solar');
+  else {
+    selectDestination('moon');
+    state.playing = false;
+    elPlay.textContent = 'Begin Transit';
+    if (activeCosmicLmId === 'stargazer') openTonightsSkyModal();
+  }
+};
 
 function getPortraitPad() {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -216,8 +267,9 @@ const elCosmicMeta   = document.getElementById('cosmic-landmark-meta');
 const elCosmicNote   = document.getElementById('cosmic-landmark-note');
 const elCosmicRail   = document.getElementById('cosmic-rail');
 const elCosmicAuto   = document.getElementById('btn-cosmic-auto');
-const elOrreryDate   = document.getElementById('orrery-date-label');
+const elOrreryDate   = byId('orbit-date');
 
+let activeCosmicLmId = '';
 let calloutTimer = null;
 function showCallout(msg) {
   if (!msg) return;
@@ -273,10 +325,14 @@ function enterSurfaceLanding() {
   if (!site) return;
   audio.playShutterWhoosh();
   state.landed = true;
+  elFacts.classList.add('hidden');
+  document.body.classList.add('landed');
+  elBtnSpecial.classList.add('hidden');
   state.playing = false;
+  byId('look-sky').textContent = 'Find ' + ({moon:'Earth',mars:'Phobos',jupiter:'Jupiter',saturn:'Saturn'})[state.destId];
   state.landAlt = 48.0; // smooth atmospheric descent right to eye level!
   state.yawOff = 0; state.targetYawOff = 0;
-  state.pitchOff = 0.08; state.targetPitchOff = 0.08;
+  state.pitchOff = -0.18; state.targetPitchOff = 0.035;
   setZoom(1.0);
 
   flightCtrl.group.visible = false;
@@ -300,13 +356,19 @@ function enterSurfaceLanding() {
   elStoryCard.classList.add('is-visible');
   elPlay.textContent = 'Liftoff';
   updateLandButton();
-  showCallout(`TOUCHDOWN CONFIRMED · ${site.title.toUpperCase()}`);
+  showCallout('Descending · Drag to look around');
 }
 
 function exitSurfaceLanding() {
   if (!state.landed) return;
   audio.playUiClick(580);
   state.landed = false;
+  document.body.classList.remove('landed');
+  lastStoryKey = '';
+  setZoom(1);
+  const d = DEST_MAP[state.destId];
+  elBtnSpecial.classList.toggle('hidden', !d.specialBtn);
+  elScalePill.textContent = d.id === 'moon' ? 'TRUE 1:1 SCALE' : 'ORBITAL FLIGHT';
   landingCtrl.group.visible = false;
   scene.fog = null;
   skyBackdrop.visible = true;
@@ -314,7 +376,10 @@ function exitSurfaceLanding() {
   state.yawOff = 0; state.targetYawOff = 0;
   state.pitchOff = 0; state.targetPitchOff = 0;
   elCanopyTint.style.opacity = '0';
-  elPlay.textContent = state.progress >= 0.99 ? 'Replay' : 'Resume';
+  state.progress = 1;
+  elSlider.value = '1000';
+  smoothLook.copy(state.destId === 'moon' ? EARTH_POS : DEST_POS);
+  elPlay.textContent = 'Replay';
   updateLandButton();
   showCallout('ORBITAL LIFTOFF · BACK IN HIGH ORBIT');
 }
@@ -332,7 +397,7 @@ function renderQuickWorlds() {
         <span>${d.short}</span>
       </button>
     `;
-  }).join('') + `<button type="button" class="qw-pill" id="qw-all-btn" style="color:var(--brass);">All 17 ↗</button>`;
+  }).join('') + `<button type="button" class="qw-pill" id="qw-all-btn" style="color:var(--brass);">All 17 →</button>`;
 
   elQuickScroll.querySelectorAll('[data-qpick]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -358,14 +423,8 @@ function renderCosmicRail() {
   elCosmicRail.innerHTML = COSMIC_LANDMARKS.map((lm) => `
     <button type="button" class="cosmic-lm-pill mini-pill" data-exp="${lm.exp}" data-id="${lm.id}">${lm.short}</button>
   `).join('');
-  elCosmicRail.querySelectorAll('.cosmic-lm-pill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      audio.playUiClick(580);
-      setCosmicAuto(false);
-      state.targetCosmicExp = parseFloat(btn.getAttribute('data-exp'));
-      const lm = COSMIC_LANDMARKS.find((x) => x.id === btn.getAttribute('data-id'));
-      if (lm) state.cosmicPitch = lm.pitch;
-    });
+  elCosmicRail.querySelectorAll('.cosmic-lm-pill').forEach((btn, index) => {
+    btn.onclick = () => seekStop(index);
   });
 }
 
@@ -463,7 +522,16 @@ function openTonightsSkyModal() {
 // ============================================================================
 function setAppMode(mode) {
   if (state.landed) exitSurfaceLanding();
+  if (mode !== 'scale') setCosmicAuto(false);
+  camera.clearViewOffset();
+  elCallout.classList.remove('is-visible');
+  if (mode === 'scale') activeCosmicLmId = '';
   state.appMode = mode;
+  document.body.dataset.mode = mode;
+  elFacts.classList.add('hidden');
+  story.classList.toggle('hidden', mode !== 'scale');
+  byId('camera-section').classList.toggle('hidden', mode !== 'flight');
+  byId('btn-facts').classList.toggle('hidden', mode !== 'flight');
   const isF = mode === 'flight', isS = mode === 'solar', isC = mode === 'scale';
 
   flightCtrl.group.visible = isF;
@@ -480,7 +548,8 @@ function setAppMode(mode) {
   elStoryCard.classList.toggle('hidden', !isF);
 
   [['mode-flight', isF], ['mode-solar', isS], ['mode-scale', isC]].forEach(([id, on]) => {
-    document.getElementById(id).classList.toggle('is-active', on);
+    byId(id).classList.toggle('is-active', on);
+    byId(id).setAttribute('aria-pressed', String(on));
   });
 
   updateLandButton();
@@ -491,6 +560,8 @@ function setAppMode(mode) {
     elCanopyTint.style.opacity = '0';
     elScalePill.textContent = 'SOLAR SYSTEM 3D';
     focusSolarBody(null);
+    state.orreryDist = state.orreryTargetDist;
+    state.orreryLook.set(0,0,0);
   } else if (isC) {
     setZoom(1.0);
     elBtnSpecial.classList.add('hidden');
@@ -510,6 +581,7 @@ function selectDestination(id, autoStart = false, fastArrival = false) {
   if (state.landed) exitSurfaceLanding();
   audio.playUiClick(620);
   state.destId = id;
+  state.playing = autoStart;
   visitedWorlds.add(id);
   state.specialActive = false;
   state.orbitTourAngle = 0; // Prevents ANY camera snap/blink on arrival!
@@ -551,9 +623,11 @@ function focusSolarBody(id) {
   });
   const pad = getPortraitPad();
   if (!id) {
-    state.orreryTargetDist = (state.orreryTrueAU ? 520 : 360) * pad;
-    elPhase.textContent = `Solar System Observatory · ${state.orreryTrueAU ? 'True AU Scale' : 'Orrery Scale'}`;
-    elTele.textContent = 'Real J2000 Keplerian orbits · Tap any world to zoom into its moons or launch a flight';
+    // Fit Pluto at aphelion, including the narrow axis in portrait.
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(24));
+    state.orreryTargetDist = (state.orreryTrueAU ? 2440 : 460) / (halfHeight * Math.min(1, camera.aspect));
+    elPhase.textContent = state.orreryTrueAU ? 'AU spacing' : 'Compact orbits';
+    elTele.textContent = 'Planets enlarged · Tap a planet to focus';
     document.getElementById('fact-fly-row').classList.add('hidden');
     elFacts.classList.add('hidden');
     return;
@@ -563,12 +637,12 @@ function focusSolarBody(id) {
   if (!info) return;
   const { body, dest, earthStr } = info;
   audio.playUiClick(520);
-  const zoomMult = body.id === 'jupiter' ? 4.4 : (body.id === 'saturn' ? 4.8 : (body.id === 'earth' ? 4.5 : 3.6));
+  const zoomMult = { jupiter: 8, saturn: 6.6, earth: 6.5 }[id] || 4.5;
   state.orreryTargetDist = Math.max(12, body.r * zoomMult * Math.min(1.45, pad));
   elPhase.textContent = `Observatory · ${body.name}`;
   elTele.textContent = `${earthStr} · Orbit ${body.velKmS} km/s`;
 
-  document.getElementById('fact-kicker').textContent = 'Live J2000 Ephemeris';
+  document.getElementById('fact-kicker').textContent = 'Simulated orbit';
   document.getElementById('fact-heading').textContent = `${body.name} — ${body.distText}`;
   document.getElementById('fact-body').textContent = dest ? dest.desc : '';
   document.getElementById('fact-meta').textContent = `${earthStr} · Light-time from Sun: ${body.lightText}`;
@@ -578,19 +652,27 @@ function focusSolarBody(id) {
 }
 
 function setCosmicAuto(on) {
+  if (!on && !state.shuttersOpened) cosmicCtrl.lastTarget = null;
   state.cosmicAuto = on;
-  elCosmicAuto.textContent = on ? 'Pause Voyage' : 'Play Voyage';
+  elCosmicAuto.setAttribute('aria-pressed', String(on));
+  elCosmicAuto.textContent = on ? 'Pause' : state.targetCosmicExp >= lastStop.exp ? 'Replay' : 'Play';
   elCosmicAuto.style.background = on ? 'var(--brass)' : 'var(--ivory)';
 }
 
 function openCanopyShutters(silent = false) {
   if (state.shuttersOpened) return;
   state.shuttersOpened = true;
+  byId('top-bar').inert = byId('bottom-wrap').inert = false;
+  byId('shutter-wrap').inert = true;
+  camera.clearViewOffset();
+  updateSunAngle();
+  viewport.tabIndex = -1;
+  viewport.focus({preventScroll:true});
   state.zoom = 1.18;
   state.targetZoom = 1.0;
   document.getElementById('shutter-wrap').classList.add('shutters-open');
   audio.playShutterWhoosh();
-  if (!silent) showCallout('CANOPY SHUTTERS OPEN · CRESCENT EARTH & NIGHT CITIES ACTIVE');
+  if (!silent) showCallout('Drag to look around · Pinch or scroll to zoom');
 }
 
 function toggleRedLightMode() {
@@ -604,6 +686,8 @@ function toggleRedLightMode() {
 
 function setClean(hide) {
   state.uiHidden = hide;
+  byId('top-bar').inert = byId('bottom-wrap').inert = story.inert = hide;
+  story.classList.toggle('ui-hidden', hide);
   if (hide) setControlsMenu(false);
   document.getElementById('top-bar').classList.toggle('ui-hidden', hide);
   document.getElementById('bottom-wrap').classList.toggle('ui-hidden', hide);
@@ -615,7 +699,23 @@ function setClean(hide) {
 // ============================================================================
 // 7. WIRE ALL INTERACTIONS, SIGNATURE VOYAGES & GESTURES
 // ============================================================================
-document.getElementById('btn-open-shutters').addEventListener('click', () => openCanopyShutters(false));
+byId('home').onclick = () => {
+  setControlsMenu(false);
+  setClean(false);
+  if (state.landed) exitSurfaceLanding();
+  state.shuttersOpened = false;
+  state.camMode = 'director';
+  document.querySelectorAll('.cam-dir-btn').forEach(b => b.classList.toggle('is-active', b.dataset.cam === 'director'));
+  state.yawOff = state.pitchOff = 0;
+  selectDestination('moon');
+  elCallout.classList.remove('is-visible');
+  byId('top-bar').inert = byId('bottom-wrap').inert = true;
+  byId('shutter-wrap').inert = false;
+  byId('shutter-wrap').classList.remove('shutters-open');
+  byId('shutter-hud').scrollTop = 0;
+  byId('btn-open-shutters').focus({preventScroll:true});
+};
+byId('btn-open-shutters').onclick = () => openCanopyShutters(false);
 
 document.querySelectorAll('.voyage-chip').forEach((chip) => {
   chip.addEventListener('click', () => {
@@ -625,10 +725,10 @@ document.querySelectorAll('.voyage-chip').forEach((chip) => {
     if (mode === 'scale') {
       setAppMode('scale');
       state.cosmicExp = -3.50;
-      state.targetCosmicExp = -3.50;
+      state.targetCosmicExp = firstStop.exp;
       state.cosmicPitch = 0.92;
       setCosmicAuto(true);
-      showCallout('POWERS OF 10 · STARTING AT 30 CM (ANTS & GRASS) → OBSERVABLE UNIVERSE');
+      state.cosmicYaw = 0.42;
     } else if (dest) {
       selectDestination(dest, true, dest !== 'moon');
     }
@@ -638,12 +738,25 @@ document.querySelectorAll('.voyage-chip').forEach((chip) => {
 document.getElementById('btn-enter-solar').addEventListener('click', () => {
   openCanopyShutters(true);
   setAppMode('solar');
-  showCallout('SOLAR SYSTEM OBSERVATORY · REAL-TIME J2000 EPHEMERIS');
+
 });
 document.getElementById('btn-enter-tonight').addEventListener('click', () => {
   openCanopyShutters(true);
   openTonightsSkyModal();
 });
+
+byId('look-horizon').onclick = () => {
+  state.targetPitchOff = 0;
+  state.targetYawOff = Math.round(state.yawOff / (2 * Math.PI)) * 2 * Math.PI;
+  setZoom(1);
+};
+byId('look-sky').onclick = () => {
+  const {x,y,z} = landingCtrl.skyWorld.position;
+  const yaw = Math.atan2(-x, -z);
+  state.targetYawOff = yaw + Math.round((state.yawOff - yaw) / (2 * Math.PI)) * 2 * Math.PI;
+  state.targetPitchOff = Math.atan2(y - 2.8, Math.hypot(x,z));
+  setZoom(({moon:3.2,mars:5,jupiter:1,saturn:1.1})[state.destId]);
+};
 
 elBtnLand.addEventListener('click', () => {
   if (state.landed) exitSurfaceLanding();
@@ -743,6 +856,7 @@ elPlay.addEventListener('click', () => {
 elSlider.addEventListener('input', () => {
   if (state.landed) exitSurfaceLanding();
   state.progress = parseFloat(elSlider.value) / 1000;
+  if (state.progress === 1) state.playing = false;
   elPlay.textContent = state.playing ? 'Pause' : (state.progress >= 0.999 ? 'Replay' : 'Resume');
 });
 document.querySelectorAll('.stage-jump').forEach((btn) => {
@@ -750,6 +864,7 @@ document.querySelectorAll('.stage-jump').forEach((btn) => {
     if (state.landed) exitSurfaceLanding();
     state.progress = parseFloat(btn.getAttribute('data-jump')) / 1000;
     elSlider.value = String(Math.round(state.progress * 1000));
+    elSlider.dispatchEvent(new Event('input'));
     state.targetYawOff = 0; state.targetPitchOff = 0;
     setZoom(state.progress >= 0.999 && state.destId === 'moon' ? 2.6 : 1.0);
   });
@@ -771,6 +886,14 @@ elBtnSpecial.addEventListener('click', () => {
   if (state.destId === 'sgra') setZoom(state.specialActive ? 1.8 : 1.0);
 });
 
+elOrreryDate.onchange = () => {
+  if (!elOrreryDate.value || !elOrreryDate.validity.valid) {
+    elOrreryDate.value = new Date(Date.UTC(2000,0,1,12) + state.orrerySimDays*86400000).toISOString().slice(0,10);
+    return;
+  }
+  state.orrerySimDays = getLiveDaysSinceJ2000(new Date(elOrreryDate.value + 'T12:00:00Z'));
+  document.querySelector('[data-rate="paused"]').click();
+};
 document.querySelectorAll('.orrery-rate-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.orreryRate = btn.getAttribute('data-rate');
@@ -779,22 +902,24 @@ document.querySelectorAll('.orrery-rate-btn').forEach((btn) => {
 });
 document.getElementById('btn-orrery-scale').addEventListener('click', (e) => {
   state.orreryTrueAU = !state.orreryTrueAU;
-  e.currentTarget.textContent = state.orreryTrueAU ? 'Scale: True AU' : 'Scale: Orrery';
+  e.currentTarget.textContent = state.orreryTrueAU ? 'AU spacing' : 'Compact orbits';
   orreryCtrl.rebuildOrbitLines(state.orreryTrueAU);
-  if (!state.orreryFocusId) state.orreryTargetDist = (state.orreryTrueAU ? 520 : 360) * getPortraitPad();
+  focusSolarBody(state.orreryFocusId);
   showCallout(state.orreryTrueAU ? 'TRUE AU SCALE · REAL PLANETARY GAPS' : 'ORRERY SCALE · COMPRESSED SPACING, REAL KEPLERIAN PERIODS');
 });
 document.getElementById('btn-orrery-today').addEventListener('click', () => {
   state.orrerySimDays = getLiveDaysSinceJ2000();
   state.orreryRate = 'realtime';
+  elOrreryDate.value = new Date().toISOString().slice(0,10);
   document.querySelectorAll('.orrery-rate-btn').forEach((b) => b.classList.toggle('is-ivory', b.getAttribute('data-rate') === 'realtime'));
   showCallout('EPHEMERIS RESET TO LIVE REAL-TIME POSITIONS');
 });
 document.getElementById('btn-orrery-overview').addEventListener('click', () => focusSolarBody(null));
 
 elCosmicAuto.addEventListener('click', () => {
-  if (!state.cosmicAuto && state.targetCosmicExp >= 23.85) {
-    state.targetCosmicExp = -3.50; state.cosmicExp = -3.50; state.cosmicPitch = 0.92;
+  if (!state.cosmicAuto && state.targetCosmicExp >= lastStop.exp) {
+    cosmicCtrl.lastTarget = null;
+    state.targetCosmicExp = firstStop.exp; state.cosmicExp = -3.50; state.cosmicPitch = 0.92;
   }
   setCosmicAuto(!state.cosmicAuto);
 });
@@ -825,10 +950,10 @@ viewport.addEventListener('pointermove', (e) => {
     if (lastPinchDist > 5) {
       const ratio = dist / lastPinchDist;
       if (state.appMode === 'flight') setZoom(state.targetZoom * ratio);
-      else if (state.appMode === 'solar') state.orreryTargetDist = Math.max(8, Math.min(2800, state.orreryTargetDist / ratio));
+      else if (state.appMode === 'solar') state.orreryTargetDist = Math.max(8, Math.min(22000, state.orreryTargetDist / ratio));
       else {
         if (state.cosmicAuto) setCosmicAuto(false);
-        state.targetCosmicExp = Math.max(-3.50, Math.min(23.96, state.targetCosmicExp - (ratio - 1) * 3.5));
+        state.targetCosmicExp = Math.max(-3.50, Math.min(lastStop.exp, state.targetCosmicExp - (ratio - 1) * 3.5));
       }
     }
     lastPinchDist = dist;
@@ -861,10 +986,10 @@ viewport.addEventListener('wheel', (e) => {
   if (state.appMode === 'flight') {
     setZoom(state.targetZoom + (e.deltaY > 0 ? -0.7 : 0.7));
   } else if (state.appMode === 'solar') {
-    state.orreryTargetDist = Math.max(8, Math.min(2800, state.orreryTargetDist * (e.deltaY > 0 ? 1.12 : 0.89)));
+    state.orreryTargetDist = Math.max(8, Math.min(22000, state.orreryTargetDist * (e.deltaY > 0 ? 1.12 : 0.89)));
   } else {
     if (state.cosmicAuto) setCosmicAuto(false);
-    state.targetCosmicExp = Math.max(-3.50, Math.min(23.96, state.targetCosmicExp + (e.deltaY > 0 ? 0.30 : -0.30)));
+    state.targetCosmicExp = Math.max(-3.50, Math.min(lastStop.exp, state.targetCosmicExp + (e.deltaY > 0 ? 0.30 : -0.30)));
   }
 }, { passive: false });
 
@@ -872,6 +997,8 @@ window.addEventListener('keydown', (e) => {
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((k === ' ' || k === 'enter') && (tag === 'BUTTON' || tag === 'A')) return;
   if (k === 'escape') {
     elDestModal.classList.add('hidden');
     elTonightModal.classList.add('hidden');
@@ -883,6 +1010,12 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     openCanopyShutters(false);
     return;
+  }
+  if (!state.shuttersOpened || !elDestModal.classList.contains('hidden') || !elTonightModal.classList.contains('hidden')) return;
+  if (state.appMode === 'scale') {
+    if (k === 'arrowleft') stepStop(-1);
+    if (k === 'arrowright') stepStop(1);
+    if (k === ' ') { e.preventDefault(); elCosmicAuto.click(); }
   }
   if (k === 'h') setClean(!state.uiHidden);
   if (k === 'r') toggleRedLightMode();
@@ -898,8 +1031,10 @@ window.addEventListener('resize', () => {
   const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(renderRatio());
   renderer.setSize(w, h);
-  post.resize(w, h, Math.min(window.devicePixelRatio || 1, 2));
+  post.resize(w, h, renderRatio());
+  if (state.appMode === "solar") focusSolarBody(state.orreryFocusId);
 });
 
 // ============================================================================
@@ -910,7 +1045,12 @@ updateBoardingPass(DEST_MAP.moon);
 renderQuickWorlds();
 renderSolarPills();
 renderCosmicRail();
+setAppMode("flight");
 updateLandButton();
+
+new ResizeObserver(([entry]) => {
+  document.body.style.setProperty("--dock-height", entry.contentRect.height + "px");
+}).observe(byId("bottom-wrap"));
 
 let prevNow = performance.now();
 const baseLookMat = new THREE.Matrix4();
@@ -919,11 +1059,10 @@ const offEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const offQuat = new THREE.Quaternion();
 const lookPoint = new THREE.Vector3();
 const smoothLook = new THREE.Vector3(0, 0, 0);
-let activeCosmicLmId = '';
 let lastStoryKey = '';
 
 function getPaceDuration(d) {
-  if (state.pace === 'cinema') return 75;
+  if (state.pace === 'cinema') return 90;
   if (state.pace === 'scenic') return 240;
   return d.scaleSec || 120;
 }
@@ -936,6 +1075,23 @@ function animate(now) {
   const portraitBoost = Math.max(0, Math.min(1, (0.95 - camera.aspect) / 0.50)) * 12;
 
   let warpAmt = 0;
+  if (!state.shuttersOpened) {
+    // Frame the actual departure world behind the title, leaving the night side visible.
+    const phone = innerWidth <= 680 && camera.aspect < 1;
+    const diameter = phone ? Math.min(innerWidth * 1.10, innerHeight * .47) : Math.min(innerWidth * .56, innerHeight * .88);
+    const focal = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(23)));
+    const dist = 24 * Math.hypot(1, 2 * focal / diameter);
+    camera.position.set(.46, .23, .86).setLength(dist);
+    camera.lookAt(EARTH_POS);
+    camera.fov = 46;
+    camera.setViewOffset(innerWidth, innerHeight, innerWidth * (phone ? -.08 : -.265), innerHeight * (phone ? .178 : .006), innerWidth, innerHeight);
+    flightCtrl.syncSunDir(sunDir.set(-.65,.58,.18).normalize());
+    flightCtrl.trajGroup.visible = false;
+    skyBackdrop.position.copy(camera.position);
+    if (!reducedMotion.matches) flightCtrl.update(dt, now, 0, false, camera.position, false);
+    post.render(renderer, scene, camera, state.bloomOn, 0);
+    return;
+  }
 
   if (state.appMode === 'flight' && state.landed) {
     // PLAYABLE 3D SURFACE LANDING VIEW!
@@ -1040,31 +1196,58 @@ function animate(now) {
       elStoryCard.classList.remove('is-visible');
     }
   } else if (state.appMode === 'solar') {
+
+    camera.fov = 48 + portraitBoost;
+    camera.updateProjectionMatrix();
     const simDate = orreryCtrl.update(state, camera, dt, portraitPad, state.uiHidden);
-    camera.fov = 48 + portraitBoost;
-    camera.updateProjectionMatrix();
     skyBackdrop.position.copy(camera.position);
-    elOrreryDate.textContent = simDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (state.orreryFocusId) {
+      const {body, earthStr} = orreryCtrl.getBodyReadout(state.orreryFocusId, state.orrerySimDays);
+      if (elTele.textContent !== earthStr) {
+        elTele.textContent = earthStr;
+        byId('fact-meta').textContent = earthStr + ' · Light from Sun in ' + body.lightText;
+      }
+    }
+    flightCtrl.sunMat.uniforms.uTime.value = now * 0.001;
+    const date = simDate.toISOString().slice(0, 10);
+    if (date > elOrreryDate.max) {
+      state.orrerySimDays = getLiveDaysSinceJ2000(new Date(elOrreryDate.max + 'T12:00:00Z'));
+      document.querySelector('[data-rate="paused"]').click();
+    }
+    if (date <= elOrreryDate.max && document.activeElement !== elOrreryDate && date !== elOrreryDate.value) elOrreryDate.value = date;
   } else {
-    const { nearest, scaleInfo } = cosmicCtrl.update(state, camera, dt, now, portraitPad, state.uiHidden);
     camera.fov = 48 + portraitBoost;
     camera.updateProjectionMatrix();
+    const wasPlaying = state.cosmicAuto;
+    const { nearest, scaleInfo } = cosmicCtrl.update(state, camera, dt, now, portraitPad, state.uiHidden);
+    if (!state.cosmicAuto && (wasPlaying || (elCosmicAuto.textContent === 'Replay') !== (state.targetCosmicExp >= lastStop.exp))) setCosmicAuto(false);
     skyBackdrop.position.copy(camera.position);
-
-    elCosmicSlider.value = state.cosmicExp.toFixed(2);
-    elCosmicLabel.textContent = state.cosmicExp < 0 ? scaleInfo.spanText : `10^${state.cosmicExp.toFixed(1)} km`;
-    elCosmicName.textContent = nearest.name;
-    elCosmicMeta.textContent = `${scaleInfo.analogy} · Light crosses in ${scaleInfo.lightText}`;
-    elCosmicNote.textContent = nearest.note;
-    elPhase.textContent = `Cosmic Scale · ${nearest.name}`;
-    elTele.textContent = `${scaleInfo.spanText} across · Light-time: ${scaleInfo.lightText}`;
-
+    elCosmicSlider.value = state.targetCosmicExp;
+    elCosmicSlider.setAttribute('aria-valuetext', scaleInfo.spanText);
+    elCosmicLabel.textContent = scaleInfo.spanText + ' across';
+    elCosmicMeta.textContent = scaleInfo.lightText;
+    elPhase.textContent = 'Cosmic Zoom';
+    elScalePill.textContent = '10^' + state.cosmicExp.toFixed(2) + ' km';
     if (nearest.id !== activeCosmicLmId) {
+      const index = COSMIC_LANDMARKS.indexOf(nearest);
+      const prev = COSMIC_LANDMARKS[index-1];
+      const factor = prev && 10 ** (nearest.exp - prev.exp);
+      const comparison = prev ? Number(factor.toPrecision(3)).toLocaleString('en-US') + '× the span of ' + prev.short : 'Drag to rotate · Pinch to zoom';
+      elTele.textContent = comparison;
       activeCosmicLmId = nearest.id;
+      back.disabled = index === 0;
+      next.disabled = nearest === lastStop;
+      chapter.textContent = String(index+1).padStart(2, '0') + ' / 20   ·   ' +
+        (index < 5 ? 'Home' : index < 12 ? 'Solar System' : index < 16 ? 'Our galaxy' : 'Beyond the Milky Way');
+      elCosmicName.textContent = nearest.name;
+      elCosmicNote.textContent = nearest.note;
+      const route = excursions[nearest.id];
+      related.textContent = (route ? 'Fly to ' + DEST_MAP[route].short :
+        index === 1 ? 'Tonight’s sky' : index < 5 ? 'Enter Earth orbit' : 'Explore orbits') + '  →';
       elCosmicRail.querySelectorAll('.cosmic-lm-pill').forEach((btn) => {
         const on = btn.getAttribute('data-id') === nearest.id;
         btn.classList.toggle('is-active', on);
-        if (on && state.cosmicAuto) {
+        if (on && (state.cosmicAuto || Math.abs(nearest.exp - state.targetCosmicExp) < 0.01)) {
           btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
       });
@@ -1075,7 +1258,7 @@ function animate(now) {
     mode: state.appMode,
     destId: state.destId,
     progress: state.progress,
-    playing: state.playing,
+    playing: state.playing && state.appMode === 'flight',
     cosmicExp: state.cosmicExp,
     specialActive: state.specialActive
   });
