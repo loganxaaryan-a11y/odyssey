@@ -16,11 +16,11 @@ import {
   formatVoyagerYears,
   formatMoonRoundTrips,
   getTonightsSkyData
-} from './data.js';
+} from './data.js?v=continuous';
 import { createPostPipeline, createSoftGlowTexture } from './shaders.js';
 import { TextureBank, FlightWorldController, EARTH_POS, DEST_POS } from './worlds.js';
 import { SolarOrreryController } from './orrery.js';
-import { CosmicScaleController } from './cosmic.js';
+import { CosmicScaleController } from './cosmic.js?v=continuous';
 import { SurfaceLandingController, LANDING_SITES } from './landing.js';
 import { SpaceAudioEngine } from './audio.js';
 
@@ -156,6 +156,8 @@ const state = {
   targetCosmicExp: -3.50,
   cosmicYaw: 0.42,
   cosmicPitch: 0.92,
+  direction: 1,
+  followScale: true,
   cosmicSpeed: 1,
   cosmicAuto: false
 };
@@ -181,7 +183,7 @@ function seekStop(index) {
   cosmicCtrl.lastTarget = null;
   state.targetCosmicExp = lm.exp;
   setCosmicAuto(false);
-  state.cosmicPitch = lm.pitch;
+  state.followScale = true;
   if (reducedMotion.matches) state.cosmicExp = lm.exp;
   audio.playUiClick(580);
 }
@@ -191,6 +193,15 @@ function stepStop(direction) {
 }
 back.onclick = () => stepStop(-1);
 next.onclick = () => stepStop(1);
+byId('scale-immersive').onclick = () => setClean(true);
+function changeDirection(sign) {
+  state.direction = sign;
+  byId('scale-direction').textContent = sign > 0 ? 'Out ↑' : 'In ↓';
+}
+byId('scale-direction').onclick = () => {
+  changeDirection(-state.direction);
+  setCosmicAuto(true);
+};
 byId('scale-speed').onclick = e => {
   state.cosmicSpeed = state.cosmicSpeed === 1 ? 2 : state.cosmicSpeed === 2 ? 0.5 : 1;
   e.currentTarget.textContent = state.cosmicSpeed + '×';
@@ -653,9 +664,14 @@ function focusSolarBody(id) {
 
 function setCosmicAuto(on) {
   if (!on && !state.shuttersOpened) cosmicCtrl.lastTarget = null;
+  if (on) {
+    if (state.targetCosmicExp >= lastStop.exp) changeDirection(-1);
+    if (state.targetCosmicExp <= firstStop.exp) changeDirection(1);
+    state.followScale = true;
+  }
   state.cosmicAuto = on;
   elCosmicAuto.setAttribute('aria-pressed', String(on));
-  elCosmicAuto.textContent = on ? 'Pause' : state.targetCosmicExp >= lastStop.exp ? 'Replay' : 'Play';
+  elCosmicAuto.textContent = on ? 'Pause' : 'Play';
   elCosmicAuto.style.background = on ? 'var(--brass)' : 'var(--ivory)';
 }
 
@@ -703,6 +719,7 @@ byId('home').onclick = () => {
   setControlsMenu(false);
   setClean(false);
   if (state.landed) exitSurfaceLanding();
+  if (location.hash === '#cosmic-zoom') history.replaceState(null,'',location.pathname + location.search);
   state.shuttersOpened = false;
   state.camMode = 'director';
   document.querySelectorAll('.cam-dir-btn').forEach(b => b.classList.toggle('is-active', b.dataset.cam === 'director'));
@@ -727,6 +744,8 @@ document.querySelectorAll('.voyage-chip').forEach((chip) => {
       state.cosmicExp = -3.50;
       state.targetCosmicExp = firstStop.exp;
       state.cosmicPitch = 0.92;
+      cosmicCtrl.lastTarget = null;
+      changeDirection(1);
       setCosmicAuto(true);
       state.cosmicYaw = 0.42;
     } else if (dest) {
@@ -916,15 +935,10 @@ document.getElementById('btn-orrery-today').addEventListener('click', () => {
 });
 document.getElementById('btn-orrery-overview').addEventListener('click', () => focusSolarBody(null));
 
-elCosmicAuto.addEventListener('click', () => {
-  if (!state.cosmicAuto && state.targetCosmicExp >= lastStop.exp) {
-    cosmicCtrl.lastTarget = null;
-    state.targetCosmicExp = firstStop.exp; state.cosmicExp = -3.50; state.cosmicPitch = 0.92;
-  }
-  setCosmicAuto(!state.cosmicAuto);
-});
+elCosmicAuto.addEventListener('click', () => setCosmicAuto(!state.cosmicAuto));
 elCosmicSlider.addEventListener('input', () => {
   if (state.cosmicAuto) setCosmicAuto(false);
+  state.followScale = true;
   state.targetCosmicExp = parseFloat(elCosmicSlider.value);
 });
 
@@ -968,6 +982,8 @@ viewport.addEventListener('pointermove', (e) => {
     state.orreryYaw -= dx * 0.0055;
     state.orreryPitch = Math.max(-1.35, Math.min(1.35, state.orreryPitch + dy * 0.0055));
   } else {
+    if (state.cosmicAuto) setCosmicAuto(false);
+    state.followScale = false;
     state.cosmicYaw -= dx * 0.005;
     state.cosmicPitch = Math.max(0.10, Math.min(1.42, state.cosmicPitch + dy * 0.005));
   }
@@ -1069,7 +1085,7 @@ function getPaceDuration(d) {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - prevNow) / 1000);
+  const dt = Math.max(0, Math.min(state.appMode === 'scale' ? .12 : .05, (now - prevNow) / 1000));
   prevNow = now;
   const portraitPad = getPortraitPad();
   const portraitBoost = Math.max(0, Math.min(1, (0.95 - camera.aspect) / 0.50)) * 12;
@@ -1220,7 +1236,10 @@ function animate(now) {
     camera.updateProjectionMatrix();
     const wasPlaying = state.cosmicAuto;
     const { nearest, scaleInfo } = cosmicCtrl.update(state, camera, dt, now, portraitPad, state.uiHidden);
-    if (!state.cosmicAuto && (wasPlaying || (elCosmicAuto.textContent === 'Replay') !== (state.targetCosmicExp >= lastStop.exp))) setCosmicAuto(false);
+    if (wasPlaying && !state.cosmicAuto) {
+      changeDirection(-state.direction);
+      setCosmicAuto(false);
+    }
     skyBackdrop.position.copy(camera.position);
     elCosmicSlider.value = state.targetCosmicExp;
     elCosmicSlider.setAttribute('aria-valuetext', scaleInfo.spanText);
@@ -1239,6 +1258,9 @@ function animate(now) {
       next.disabled = nearest === lastStop;
       chapter.textContent = String(index+1).padStart(2, '0') + ' / 20   ·   ' +
         (index < 5 ? 'Home' : index < 12 ? 'Solar System' : index < 16 ? 'Our galaxy' : 'Beyond the Milky Way');
+      if (!reducedMotion.matches) {
+        story.animate([{opacity:.38,translate:'0 5px'},{opacity:1,translate:'0 0'}],{duration:440,easing:'ease-out'});
+      }
       elCosmicName.textContent = nearest.name;
       elCosmicNote.textContent = nearest.note;
       const route = excursions[nearest.id];
@@ -1247,7 +1269,7 @@ function animate(now) {
       elCosmicRail.querySelectorAll('.cosmic-lm-pill').forEach((btn) => {
         const on = btn.getAttribute('data-id') === nearest.id;
         btn.classList.toggle('is-active', on);
-        if (on && (state.cosmicAuto || Math.abs(nearest.exp - state.targetCosmicExp) < 0.01)) {
+        if (on && (state.cosmicAuto || Math.abs(nearest.exp - state.targetCosmicExp) < .85)) {
           btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
       });
@@ -1267,3 +1289,11 @@ function animate(now) {
 }
 
 requestAnimationFrame(animate);
+
+// A shared voyage link opens straight into the journey. Audio remains opt-in.
+function openLinkedVoyage() {
+  if (location.hash !== '#cosmic-zoom') return;
+  document.querySelector('[data-launch-mode="scale"]').click();
+}
+window.addEventListener('hashchange', openLinkedVoyage);
+openLinkedVoyage();

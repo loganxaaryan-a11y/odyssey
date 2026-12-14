@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=continuous" />
   <script type="importmap">
     {
       "imports": {
@@ -60,7 +60,7 @@
       <section class="intro">
         <div class="shutter-kicker">Interactive space observatory</div>
         <h1 class="shutter-title">Odyssey<span>.</span></h1>
-        <p class="shutter-desc">Follow a trail of ants to the edge of the observable universe in twenty changes of scale.</p>
+        <p class="shutter-desc">Follow a trail of ants to the edge of the observable universe in one continuous zoom.</p>
         <div class="launch-actions">
           <button type="button" class="voyage-chip btn-primary-ivory" data-launch-mode="scale">Start Cosmic Zoom <span aria-hidden="true">›</span></button>
           <button type="button" id="btn-open-shutters">Explore freely <span aria-hidden="true">→</span></button>
@@ -283,12 +283,14 @@
         <div class="cosmic-telemetry-row tab-nums">
           <span id="cosmic-exp-label"></span>
           <span id="cosmic-landmark-meta"></span>
+          <button type="button" id="scale-immersive" aria-label="Hide controls for a full-screen view">Pure view</button>
         </div>
         <div class="dock-row">
           <button type="button" id="scale-prev" class="hop-btn" aria-label="Previous stop">‹</button>
           <button type="button" id="btn-cosmic-auto" class="btn-play-pill">Play</button>
           <button type="button" id="scale-next" class="hop-btn" aria-label="Next stop">›</button>
           <input id="slider-cosmic" type="range" min="-3.50" max="23.944" step="0.001" value="-3.50" class="sleek-slider" aria-label="Cosmic scale" />
+          <button type="button" id="scale-direction" aria-label="Reverse zoom direction" title="Reverse direction">Out ↑</button>
           <button type="button" id="scale-speed" class="mini-pill" title="Change voyage speed" aria-label="Voyage speed">1×</button>
         </div>
         <div id="cosmic-rail" class="no-scrollbar"></div>
@@ -374,7 +376,7 @@
   <script type="module">
     const status = document.querySelector('#load-status');
     try {
-      await import('./js/main.js');
+      await import('./js/main.js?v=continuous');
       status.remove();
     } catch (error) {
       console.error(error);

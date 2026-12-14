@@ -416,7 +416,7 @@ export const COSMIC_LANDMARKS = [
     id: 'stargazer', short: 'Stargazer', name: 'The backyard observatory',
     exp: -1.82, pitch: 0.62, col: '#e3b567',
     spanLabel: '15 meters',
-    note: 'Pull back fifty times. The whole patch of grass now fits under one leg of the telescope.'
+    note: 'Pull back fifty times. Our patch of grass is now a speck beside the telescope.'
   },
   {
     id: 'city', short: 'City Lights', name: 'A city after dark',
@@ -428,25 +428,25 @@ export const COSMIC_LANDMARKS = [
     id: 'clouds', short: 'Clouds', name: 'Above the clouds',
     exp: 2.60, pitch: 0.44, col: '#7ec4ff',
     spanLabel: '400 kilometers · ISS Altitude',
-    note: 'This stretch of cloud is about as wide as the distance from the ground to the International Space Station.'
+    note: 'Watch the coastline disappear. The blue line on the horizon is the atmosphere seen edge-on.'
   },
   {
     id: 'earth', short: 'Earth', name: 'Planet Earth',
     exp: 4.106, pitch: 0.34, col: '#60b6ff',
     spanLabel: '12,756 km',
-    note: 'The city has disappeared. Watch the night side turn into view and you can still see where people live.'
+    note: 'Even from here you can see the light of cities on the night side of Earth.'
   },
   {
     id: 'moon-orbit', short: 'Moon Orbit', name: 'The Moon’s orbit',
     exp: 5.886, pitch: 0.44, col: '#9fd6ff',
     spanLabel: '768,800 km across',
-    note: 'Thirty Earths could fit between the centres of Earth and the Moon. The two worlds are enlarged here so you can see them.'
+    note: 'The Moon circles about 30 Earth diameters away. Both worlds are enlarged here for visibility.'
   },
   {
     id: 'sun-scale', short: 'The Sun', name: 'Our Sun',
     exp: 6.144, pitch: 0.36, col: '#ffd166',
     spanLabel: '1.39 Million km',
-    note: 'Imagine placing the Sun at Earth’s centre. The Moon’s entire orbit would fit inside it.'
+    note: 'For a size comparison, slide the Sun behind the Moon’s orbit. Even the far side of the orbit fits inside the disk.'
   },
   {
     id: 'inner-solar', short: 'Inner Planets', name: 'The inner planets',
@@ -500,7 +500,7 @@ export const COSMIC_LANDMARKS = [
     id: 'milky-way', short: 'Milky Way', name: 'The Milky Way',
     exp: 17.98, pitch: 0.62, col: '#9ec5fe',
     spanLabel: '100,000 Light-Years',
-    note: 'Find the blue ring. Our entire Solar System would be far too small to see inside it.'
+    note: 'The Orion Arm shrinks into the blue ring. Our entire Solar System would be too small to see inside it.'
   },
   {
     id: 'local-group', short: 'Local Group', name: 'The Local Group',
