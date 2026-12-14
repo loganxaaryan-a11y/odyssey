@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=continuous" />
+  <link rel="stylesheet" href="./styles.css?v=canopy" />
   <script type="importmap">
     {
       "imports": {
@@ -60,10 +60,10 @@
       <section class="intro">
         <div class="shutter-kicker">Interactive space observatory</div>
         <h1 class="shutter-title">Odyssey<span>.</span></h1>
-        <p class="shutter-desc">Follow a trail of ants to the edge of the observable universe in one continuous zoom.</p>
+        <p class="shutter-desc">Fly from Earth to the Moon, land on distant worlds, or follow the stars to the edge of the observable universe.</p>
         <div class="launch-actions">
-          <button type="button" class="voyage-chip btn-primary-ivory" data-launch-mode="scale">Start Cosmic Zoom <span aria-hidden="true">›</span></button>
-          <button type="button" id="btn-open-shutters">Explore freely <span aria-hidden="true">→</span></button>
+          <button type="button" id="btn-open-shutters" class="btn-primary-ivory">Open Canopy Shutters</button>
+          <button type="button" class="voyage-chip" data-launch-mode="scale">Cosmic Zoom <span aria-hidden="true">›</span></button>
         </div>
       </section>
       <section class="voyages" aria-label="More journeys">
@@ -376,7 +376,7 @@
   <script type="module">
     const status = document.querySelector('#load-status');
     try {
-      await import('./js/main.js?v=continuous');
+      await import('./js/main.js?v=canopy');
       status.remove();
     } catch (error) {
       console.error(error);

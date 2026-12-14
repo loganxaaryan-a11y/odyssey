@@ -121,6 +121,24 @@ button {
   transition: opacity .4s, visibility .4s;
 }
 .shutters-open #shutter-hud { visibility: hidden; opacity: 0; pointer-events: none; }
+/* Split the canopy on launch, leaving the Earth view unobstructed at rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .shutters-open #shutter-hud {
+    animation: open-canopy 1.45s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes open-canopy {
+    from {
+      visibility: visible;
+      opacity: 1;
+      clip-path: polygon(0 0,100% 0,100% 50%,0 50%,0 50%,100% 50%,100% 100%,0 100%);
+    }
+    to {
+      visibility: visible;
+      opacity: 0;
+      clip-path: polygon(0 0,100% 0,100% 0,0 0,0 100%,100% 100%,100% 100%,0 100%);
+    }
+  }
+}
 body:has(#shutter-wrap:not(.shutters-open)) :is(#top-bar,#bottom-wrap,#story-card,#callout-toast) {visibility: hidden;}
 #load-status { position: fixed; z-index: 42; top: 10vh; right: 7vw; max-width: 80vw; font: 12px var(--mono); background: #081221; color: var(--ivory); padding: 12px; border-radius: 12px }
 .launch-nav, .signature, .launch-actions, .shutter-voyages button { display: flex; align-items: center; }
@@ -140,7 +158,7 @@ body:has(#shutter-wrap:not(.shutters-open)) :is(#top-bar,#bottom-wrap,#story-car
 .launch-actions span { margin-left: 9px; }
 .btn-primary-ivory { background: var(--ivory); color: #060b14; border-radius: 50px; padding: 0 24px; }
 .btn-primary-ivory:hover {background:var(--brass);}
-#btn-open-shutters:hover,.launch-nav :is(a,button):hover {color: var(--brass);}
+.launch-actions .voyage-chip:hover,.launch-nav :is(a,button):hover {color: var(--brass);}
 .voyages .shutter-kicker {color:var(--ivory-70);font-size:10px;}
 .shutter-voyages {display:grid;grid-template-columns:repeat(4,1fr);margin-top:14px;border-top:1px solid #fff3;}
 .shutter-voyages button { gap:20px; padding:24px 12px 6px; text-align:left; }
@@ -166,7 +184,7 @@ body:has(#shutter-wrap:not(.shutters-open)) :is(#top-bar,#bottom-wrap,#story-car
  .intro {padding:0 0 3vh;margin:auto 0 1vh;}
  .shutter-title {font-size:min(21vw,10.5vh);margin:8px 0;}
  .shutter-desc {font-size:15px;max-width:340px;}
- .launch-actions {margin-top:18px;gap:15px;}
+ .launch-actions {margin-top:18px;gap:15px;flex-wrap:wrap;}
  .launch-actions button {font-size:13px;}
  .btn-primary-ivory {padding:0 16px;}
  .shutter-kicker {font-size:9px;}

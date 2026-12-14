@@ -719,7 +719,6 @@ byId('home').onclick = () => {
   setControlsMenu(false);
   setClean(false);
   if (state.landed) exitSurfaceLanding();
-  if (location.hash === '#cosmic-zoom') history.replaceState(null,'',location.pathname + location.search);
   state.shuttersOpened = false;
   state.camMode = 'director';
   document.querySelectorAll('.cam-dir-btn').forEach(b => b.classList.toggle('is-active', b.dataset.cam === 'director'));
@@ -1289,11 +1288,3 @@ function animate(now) {
 }
 
 requestAnimationFrame(animate);
-
-// A shared voyage link opens straight into the journey. Audio remains opt-in.
-function openLinkedVoyage() {
-  if (location.hash !== '#cosmic-zoom') return;
-  document.querySelector('[data-launch-mode="scale"]').click();
-}
-window.addEventListener('hashchange', openLinkedVoyage);
-openLinkedVoyage();

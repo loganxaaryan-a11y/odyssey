@@ -2,11 +2,11 @@
 
 [Open the observatory](https://loganxaaryan-a11y.github.io/odyssey/) · [Telescope Live](https://telescope-live.vercel.app/telescope/index.html)
 
-Odyssey is a browser-based Three.js observatory. Start with Cosmic Zoom, enter Earth orbit for a free flight, or choose a journey from the opening screen.
+Odyssey is a browser-based Three.js observatory. Choose Open Canopy Shutters to enter Earth orbit, or select a journey from the opening screen. Cosmic Zoom starts only when you choose it.
 
 ## Exploring
 
-- **Cosmic Zoom** has 20 stops between a patch of grass and the observable universe. [Start the continuous journey](https://loganxaaryan-a11y.github.io/odyssey/#cosmic-zoom). A full trip takes 139 seconds at normal speed. Tap Out or In to reverse, or Pure view to hide the panels. Play at half, normal or double speed. Step with the arrows, drag to rotate, or pinch and scroll to change scale. Each stop links to a related view. Select Cosmic Zoom again to return.
+- **Cosmic Zoom** has 20 stops between a patch of grass and the observable universe. Choose Cosmic Zoom on the opening screen to begin. A full trip takes 139 seconds at normal speed. Tap Out or In to reverse, or Pure view to hide the panels. Play at half, normal or double speed. Step with the arrows, drag to rotate, or pinch and scroll to change scale. Each stop links to a related view. Select Cosmic Zoom again to return.
 - **Flight** offers 17 destinations. The bracket keys change worlds. Scrub the flight timeline or select a new pace. The Moon, Mars, Jupiter and Saturn also offer landings on the Moon, Mars, Europa and Titan respectively. On the ground, use Horizon or Find to reorient the camera.
 - **Solar System** starts with compact orbits. Switch to AU spacing to see relative distances. Select a date to pause at noon UTC, accelerate time, or use Today to return to the current date. Select a planet to focus or launch a flight.
 - **Controls** includes optional procedural audio, a cupola overlay, camera angles and night mode. H hides or restores the controls, R switches night mode and Escape closes panels.
